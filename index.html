@@ -2310,6 +2310,9 @@ html,body{max-width:100%;}
       <button class="nav-btn" onclick="switchView('top100films',this)">Top 100</button>
       <button class="nav-btn" onclick="switchView('comparativa',this)">Comparativa</button>
       <button class="nav-btn" onclick="switchView('oscars',this)">Óscars 2027</button>
+      <button class="nav-btn" onclick="switchView('diario',this)">Diario</button>
+      <button class="nav-btn" onclick="switchView('caracara',this)">Cara a cara</button>
+      <button class="nav-btn" onclick="ecWrappedOpen()">Año Cinéfilo</button>
       <button class="nav-btn" onclick="switchView('lists',this)">Listas</button>
       <button class="nav-btn" onclick="switchView('rewatched',this)">Re-vistas</button>
       <button class="nav-btn" onclick="switchView('filmog',this)">Filmografías</button>
@@ -2755,6 +2758,103 @@ html,body{max-width:100%;}
 <div id="view-oscars" class="view">
   <div id="oscars-wrap"></div>
 </div>
+
+<div id="view-diario" class="view">
+  <div id="diario-wrap"></div>
+</div>
+
+<div id="view-caracara" class="view">
+  <div id="caracara-wrap"></div>
+</div>
+
+<style id="ec-dc-css">
+/* Diario de visionados */
+.dia-head{padding:40px 28px 10px;}
+.dia-eyebrow{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+.dia-title{font-family:'Fraunces',serif;font-size:clamp(30px,5vw,46px);font-weight:400;letter-spacing:-.01em;margin-top:8px;}
+.dia-sub{font-size:12.5px;color:var(--text3);margin-top:8px;max-width:560px;line-height:1.55;}
+.dia-add{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:20px 28px;border-bottom:1px solid var(--border);background:var(--bg2);}
+.dia-add .fld{display:flex;flex-direction:column;gap:5px;}
+.dia-add label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);}
+.dia-add input[type=text],.dia-add input[type=date]{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;color:var(--text);padding:8px 11px;font-size:12.5px;font-family:inherit;outline:none;}
+.dia-add input:focus{border-color:var(--gold2);}
+.dia-pick{position:relative;}
+.dia-pick-res{position:absolute;top:calc(100% + 4px);left:0;z-index:60;width:300px;max-width:84vw;background:var(--bg2);border:1px solid var(--border2);border-radius:9px;box-shadow:0 14px 34px rgba(0,0,0,.55);padding:6px;max-height:300px;overflow-y:auto;}
+.dia-pick-item{display:flex;gap:9px;align-items:center;padding:7px 8px;border-radius:6px;cursor:pointer;}
+.dia-pick-item:hover{background:var(--bg3);}
+.dia-pick-item img{width:30px;height:45px;object-fit:cover;border-radius:3px;background:var(--bg3);flex-shrink:0;}
+.dia-pick-item .t{font-size:12.5px;color:var(--text);line-height:1.2;}
+.dia-pick-item .m{font-size:10.5px;color:var(--text3);}
+.dia-add .go{background:var(--gold);color:#0b0b0e;border:none;border-radius:7px;padding:9px 18px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;height:fit-content;}
+.dia-add .go:hover{background:var(--gold2);}
+.dia-list{max-width:760px;margin:0 auto;padding:16px 28px 80px;}
+.dia-month{font-family:'Fraunces',serif;font-size:19px;color:var(--text2);margin:26px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.dia-month:first-child{margin-top:6px;}
+.dia-entry{display:grid;grid-template-columns:48px 54px 1fr auto;gap:14px;align-items:center;padding:11px 0;}
+.dia-date{text-align:center;}
+.dia-date .d{font-family:'Fraunces',serif;font-size:22px;color:var(--gold2);line-height:1;}
+.dia-date .wd{font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-top:3px;}
+.dia-poster{width:54px;aspect-ratio:2/3;border-radius:4px;overflow:hidden;background:var(--bg3);border:1px solid var(--border);cursor:pointer;}
+.dia-poster img{width:100%;height:100%;object-fit:cover;display:block;}
+.dia-info{min-width:0;}
+.dia-ftitle{font-size:14px;font-weight:500;cursor:pointer;}
+.dia-ftitle:hover{color:var(--gold2);}
+.dia-fmeta{font-size:11px;color:var(--text3);margin-top:2px;}
+.dia-note{font-size:12px;color:var(--text2);margin-top:5px;font-style:italic;line-height:1.45;}
+.dia-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:15px;padding:4px;}
+.dia-del:hover{color:#f0897f;}
+.dia-empty{padding:60px 28px;text-align:center;color:var(--text3);}
+.dia-stats{display:flex;gap:26px;padding:4px 28px 0;flex-wrap:wrap;}
+.dia-stat{}
+.dia-stat .v{font-family:'Fraunces',serif;font-size:26px;color:var(--text);}
+.dia-stat .l{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);}
+
+/* Cara a cara */
+.cc-head{padding:40px 28px 6px;text-align:center;}
+.cc-eyebrow{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+.cc-title{font-family:'Fraunces',serif;font-size:clamp(30px,5vw,46px);font-weight:400;margin-top:8px;}
+.cc-stage{display:grid;grid-template-columns:1fr 54px 1fr;gap:0;max-width:940px;margin:10px auto 0;padding:20px 24px 70px;align-items:start;}
+.cc-vs{align-self:center;font-family:'Fraunces',serif;font-size:30px;color:var(--gold2);text-align:center;padding-top:120px;}
+.cc-side{padding:0 18px;}
+.cc-pick{position:relative;}
+.cc-pick input{width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--text);padding:10px 12px;font-size:13px;font-family:inherit;outline:none;text-align:center;}
+.cc-pick input:focus{border-color:var(--gold2);}
+.cc-pick-res{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:60;background:var(--bg2);border:1px solid var(--border2);border-radius:9px;box-shadow:0 14px 34px rgba(0,0,0,.55);padding:6px;max-height:280px;overflow-y:auto;text-align:left;}
+.cc-pick-item{display:flex;gap:9px;align-items:center;padding:7px 8px;border-radius:6px;cursor:pointer;}
+.cc-pick-item:hover{background:var(--bg3);}
+.cc-pick-item img{width:28px;height:42px;object-fit:cover;border-radius:3px;background:var(--bg3);flex-shrink:0;}
+.cc-pick-item .t{font-size:12px;color:var(--text);}
+.cc-pick-item .m{font-size:10px;color:var(--text3);}
+.cc-card{text-align:center;margin-top:14px;}
+.cc-poster{aspect-ratio:2/3;max-width:180px;margin:0 auto;border-radius:6px;overflow:hidden;background:var(--bg3);border:1px solid var(--border);box-shadow:0 12px 30px rgba(0,0,0,.45);}
+.cc-poster img{width:100%;height:100%;object-fit:cover;display:block;}
+.cc-noimg{display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;color:var(--text3);padding:10px;text-align:center;}
+.cc-name{font-family:'Fraunces',serif;font-size:21px;line-height:1.15;margin-top:14px;}
+.cc-meta{font-size:11.5px;color:var(--text3);margin-top:5px;}
+.cc-overall{display:flex;justify-content:center;gap:18px;margin-top:14px;}
+.cc-ov{text-align:center;}
+.cc-ov .v{font-family:'Fraunces',serif;font-size:30px;}
+.cc-ov .v.obj{color:var(--gold2);}
+.cc-ov .v.pers{color:#d6c2f7;}
+.cc-ov .l{font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-top:2px;}
+.cc-ov .v.win{position:relative;}
+.cc-bars{margin-top:22px;text-align:left;}
+.cc-bar-row{margin-bottom:11px;}
+.cc-bar-lbl{font-size:10.5px;color:var(--text3);display:flex;justify-content:space-between;margin-bottom:4px;}
+.cc-bar-lbl b{color:var(--text2);font-weight:600;}
+.cc-bar-lbl b.win{color:var(--gold2);}
+.cc-bar-track{height:6px;background:var(--bg3);border-radius:4px;overflow:hidden;}
+.cc-bar-fill{height:100%;background:var(--gold2);border-radius:4px;}
+.cc-side.b .cc-bar-fill{background:var(--text2);}
+.cc-empty{color:var(--text3);font-size:12.5px;padding:50px 10px;text-align:center;}
+.cc-verdict{max-width:620px;margin:0 auto;padding:4px 28px 60px;text-align:center;font-size:13px;color:var(--text2);line-height:1.6;}
+.cc-verdict b{color:var(--gold2);}
+@media(max-width:720px){
+  .cc-stage{grid-template-columns:1fr;gap:20px;}
+  .cc-vs{padding:0;}
+  .dia-entry{grid-template-columns:42px 46px 1fr auto;gap:10px;}
+}
+</style>
 
 <div id="view-collection" class="view">
   <div style="padding:18px 20px;" id="collection-wrap">
@@ -7047,6 +7147,8 @@ function switchView(view,el) {
   else if(view==='top100films') renderTop100Films();
   else if(view==='comparativa') renderComparativa();
   else if(view==='oscars') renderOscars();
+  else if(view==='diario') renderDiario();
+  else if(view==='caracara') renderCaraCara();
   else if(view==='filmog') renderFilmogDirList();
 }
 
@@ -8162,7 +8264,7 @@ function ecRenderYear(){
    estado de la biblioteca. Lectura pública, escritura solo del dueño.
    Inerte si supabase-config.js tiene placeholders.
    ══════════════════════════════════════════════════════════════════════════ */
-var EC_SYNC_KEYS = ['cl_films','cl_dels','cl_rankorder','cl_rankorder_pers','cl_blog','cl_col_wish','cl_watchlist','cl_lists','cl_eval_schema','cl_personal_reset','cl_oscars2027','cl_top100_notes'];
+var EC_SYNC_KEYS = ['cl_films','cl_dels','cl_rankorder','cl_rankorder_pers','cl_blog','cl_col_wish','cl_watchlist','cl_lists','cl_eval_schema','cl_personal_reset','cl_oscars2027','cl_top100_notes','cl_diary'];
 var ecSB = null, ecOwnerEmail = null, ecPushTimer = null, ecLastServerAt = null;
 
 function ecConfigured(){
@@ -8916,6 +9018,187 @@ function oscarWin(k,id){
   if(cur&&!was){ cur.winner=true; cur.nominee=true; } // ganador siempre está en la terna
   oscarSave(data); renderOscars();
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DIARIO DE VISIONADOS  (cl_diary) — alimenta "Año Cinéfilo"
+   ══════════════════════════════════════════════════════════════════════════ */
+function ecDiary(){ try{ return idbGetSync('cl_diary', [])||[]; }catch(e){ return []; } }
+function ecDiarySave(d){ try{ idbSetSync('cl_diary', d); }catch(e){} try{ if(typeof ecDirty==='function') ecDirty(true); if(typeof ecPush==='function') ecPush(); }catch(e){} }
+function ecUpsertFilmFields(id, fields){
+  try{
+    const sv=idbGetSync('cl_films',[]);
+    let e=sv.find(x=>x.id===id);
+    if(!e){ const base=FILMS.find(x=>x.id===id); if(!base) return; e=JSON.parse(JSON.stringify(base)); sv.push(e); }
+    Object.assign(e, fields);
+    idbSetSync('cl_films', sv);
+    const mem=FILMS.find(x=>x.id===id); if(mem) Object.assign(mem, fields);
+    try{ if(typeof ecDirty==='function') ecDirty(true); if(typeof ecPush==='function') ecPush(); }catch(e){}
+  }catch(e){}
+}
+function filmSearchList(q, lim){
+  q=(q||'').toLowerCase().trim(); if(!q) return [];
+  const out=[]; for(const f of FILMS){ if(f.title && f.title.toLowerCase().includes(q)){ out.push(f); if(out.length>=(lim||12)) break; } } return out;
+}
+let diaPickId=null;
+function renderDiario(){
+  const wrap=document.getElementById('diario-wrap'); if(!wrap) return;
+  const diary=ecDiary().slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const today=new Date().toISOString().slice(0,10);
+  const thisYear=String(new Date().getFullYear());
+  const vThisYear=diary.filter(e=>(e.date||'').slice(0,4)===thisYear).length;
+  const uniqueFilms=new Set(diary.map(e=>e.filmId)).size;
+  let html=`<div class="dia-head">
+    <div class="dia-eyebrow">Bitácora</div>
+    <div class="dia-title">Diario de visionados</div>
+    <div class="dia-sub">Registrá cada vez que ves (o revés) una película, con su fecha. Alimenta tu Año Cinéfilo.</div>
+  </div>
+  <div class="dia-stats">
+    <div class="dia-stat"><div class="v">${diary.length}</div><div class="l">Visionados</div></div>
+    <div class="dia-stat"><div class="v">${vThisYear}</div><div class="l">En ${thisYear}</div></div>
+    <div class="dia-stat"><div class="v">${uniqueFilms}</div><div class="l">Películas distintas</div></div>
+  </div>
+  <div class="dia-add">
+    <div class="fld dia-pick">
+      <label>Película</label>
+      <input type="text" id="dia-pick-in" placeholder="Buscá en tu biblioteca…" oninput="diaPickSearch()" autocomplete="off">
+      <div class="dia-pick-res" id="dia-pick-res" style="display:none"></div>
+    </div>
+    <div class="fld"><label>Fecha</label><input type="date" id="dia-date" value="${today}" max="${today}"></div>
+    <div class="fld" style="flex:1;min-width:180px;"><label>Nota (opcional)</label><input type="text" id="dia-note" placeholder="¿Con quién? ¿qué te pareció esta vez?"></div>
+    <button class="go" onclick="diaAdd()">Registrar</button>
+  </div>`;
+  if(!diary.length){
+    wrap.innerHTML=html+`<div class="dia-empty">Todavía no registraste ningún visionado.<br>Buscá una película arriba, poné la fecha y dale Registrar.</div>`;
+    return;
+  }
+  html+='<div class="dia-list">';
+  let curMonth='';
+  diary.forEach(e=>{
+    const f=FILMS.find(x=>x.id===e.filmId);
+    const d=new Date((e.date||today)+'T00:00:00');
+    const mk=d.toLocaleDateString('es',{month:'long',year:'numeric'});
+    if(mk!==curMonth){ curMonth=mk; html+=`<div class="dia-month">${mk.charAt(0).toUpperCase()+mk.slice(1)}</div>`; }
+    const ps=f&&f.poster?esc(f.poster):null;
+    html+=`<div class="dia-entry">
+      <div class="dia-date"><div class="d">${d.getDate()}</div><div class="wd">${d.toLocaleDateString('es',{weekday:'short'})}</div></div>
+      <div class="dia-poster"${f?` onclick="openDetail(${f.id})"`:''}>${ps?`<img src="${ps}" loading="lazy" onerror="this.style.display='none'">`:''}</div>
+      <div class="dia-info">
+        <div class="dia-ftitle"${f?` onclick="openDetail(${f.id})"`:''}>${f?esc(f.title):'(película eliminada)'}</div>
+        <div class="dia-fmeta">${f?[f.director?esc(f.director.split(',')[0]):null,f.year||null].filter(Boolean).join(' · '):''}</div>
+        ${e.note?`<div class="dia-note">“${esc(e.note)}”</div>`:''}
+      </div>
+      <button class="dia-del" title="Eliminar" onclick="diaDel('${e.id}')">✕</button>
+    </div>`;
+  });
+  html+='</div>';
+  wrap.innerHTML=html;
+}
+function diaPickSearch(){
+  const inp=document.getElementById('dia-pick-in'), res=document.getElementById('dia-pick-res'); if(!inp||!res) return;
+  const list=filmSearchList(inp.value, 12);
+  diaPickId=null;
+  if(!inp.value.trim()||!list.length){ res.style.display='none'; res.innerHTML=''; return; }
+  res.innerHTML=list.map(f=>`<div class="dia-pick-item" onclick="diaPickSel(${f.id})"><img src="${f.poster?esc(f.poster):''}" onerror="this.style.visibility='hidden'"><div><div class="t">${esc(f.title)}</div><div class="m">${[f.director?esc(f.director.split(',')[0]):null,f.year||null].filter(Boolean).join(' · ')}</div></div></div>`).join('');
+  res.style.display='block';
+}
+function diaPickSel(id){
+  const f=FILMS.find(x=>x.id===id); if(!f) return;
+  diaPickId=id;
+  document.getElementById('dia-pick-in').value=f.title;
+  document.getElementById('dia-pick-res').style.display='none';
+}
+function diaAdd(){
+  const date=document.getElementById('dia-date').value;
+  if(!diaPickId){ if(typeof showToast==='function') showToast('Elegí una película de la lista'); return; }
+  if(!date){ if(typeof showToast==='function') showToast('Poné una fecha'); return; }
+  const note=(document.getElementById('dia-note').value||'').trim();
+  const diary=ecDiary();
+  diary.push({id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), filmId:diaPickId, date, note});
+  ecDiarySave(diary);
+  const mine=diary.filter(e=>e.filmId===diaPickId);
+  const latest=mine.map(e=>e.date).sort().pop();
+  ecUpsertFilmFields(diaPickId, {watchedDate:latest, rewatchCount:mine.length});
+  diaPickId=null;
+  renderDiario();
+  if(typeof showToast==='function') showToast('✓ Visionado registrado');
+}
+function diaDel(id){
+  let diary=ecDiary(); const e=diary.find(x=>x.id===id);
+  diary=diary.filter(x=>x.id!==id); ecDiarySave(diary);
+  if(e){ const rest=diary.filter(x=>x.filmId===e.filmId); const latest=rest.map(x=>x.date).sort().pop()||null; ecUpsertFilmFields(e.filmId, latest?{rewatchCount:rest.length, watchedDate:latest}:{rewatchCount:rest.length}); }
+  renderDiario();
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CARA A CARA — comparar dos películas
+   ══════════════════════════════════════════════════════════════════════════ */
+let ccA=null, ccB=null;
+const CC_KEYS=['direction','script','acting','visual','editing','sound','impact','authorial'];
+function ccLabels(){ return (typeof evalLabels==='function')?evalLabels('largometraje'):{direction:'Dirección',script:'Guion',acting:'Interpretaciones',visual:'Lenguaje cinematográfico',editing:'Montaje',sound:'BSO/Sonido',impact:'Impacto',authorial:'Propuesta autoral'}; }
+function renderCaraCara(){
+  const wrap=document.getElementById('caracara-wrap'); if(!wrap) return;
+  const fa=ccA?FILMS.find(f=>f.id===ccA):null;
+  const fb=ccB?FILMS.find(f=>f.id===ccB):null;
+  const L=ccLabels();
+  let html=`<div class="cc-head"><div class="cc-eyebrow">Duelo</div><div class="cc-title">Cara a cara</div></div>
+  <div class="cc-stage">
+    ${ccSide('a',fa,fb,L)}
+    <div class="cc-vs">VS</div>
+    ${ccSide('b',fb,fa,L)}
+  </div>${ccVerdict(fa,fb,L)}`;
+  wrap.innerHTML=html;
+}
+function ccSide(side,f,other,L){
+  const picker=`<div class="cc-pick">
+    <input type="text" id="cc-in-${side}" placeholder="Elegí una película…" value="${f?esc(f.title):''}" oninput="ccSearch('${side}')" autocomplete="off">
+    <div class="cc-pick-res" id="cc-res-${side}" style="display:none"></div>
+  </div>`;
+  if(!f) return `<div class="cc-side ${side}">${picker}<div class="cc-empty">Buscá y elegí una película para comparar.</div></div>`;
+  const ps=f.poster?esc(f.poster):null;
+  const ss=f.subscores||{}, oss=(other&&other.subscores)||{};
+  const bars=CC_KEYS.map(k=>{
+    const v=ss[k]; if(v==null) return '';
+    const win=(oss[k]!=null && v>oss[k]);
+    return `<div class="cc-bar-row"><div class="cc-bar-lbl"><span>${esc(L[k])}</span><b class="${win?'win':''}">${fmtR(v)}</b></div><div class="cc-bar-track"><div class="cc-bar-fill" style="width:${Math.max(0,Math.min(100,v*10))}%"></div></div></div>`;
+  }).join('');
+  const objWin = other && f.rating!=null && other.rating!=null && f.rating>other.rating;
+  const persWin = other && ss.personal!=null && oss.personal!=null && ss.personal>oss.personal;
+  return `<div class="cc-side ${side}">
+    ${picker}
+    <div class="cc-card">
+      <div class="cc-poster" onclick="openDetail(${f.id})">${ps?`<img src="${ps}">`:`<span class="cc-noimg">${esc(f.title)}</span>`}</div>
+      <div class="cc-name">${esc(f.title)}</div>
+      <div class="cc-meta">${[f.director?esc(f.director.split(',')[0]):null,f.year||null,f.country?esc(f.country):null].filter(Boolean).join(' · ')}</div>
+      <div class="cc-overall">
+        <div class="cc-ov"><div class="v obj ${objWin?'win':''}">${f.rating!=null?fmtR(f.rating):'—'}</div><div class="l">Objetiva${objWin?' ↑':''}</div></div>
+        <div class="cc-ov"><div class="v pers ${persWin?'win':''}">${ss.personal!=null?fmtR(ss.personal):'—'}</div><div class="l">Subjetiva${persWin?' ↑':''}</div></div>
+      </div>
+      <div class="cc-bars">${bars||'<div class="cc-empty">Sin desglose objetivo.</div>'}</div>
+    </div>
+  </div>`;
+}
+function ccVerdict(fa,fb,L){
+  if(!fa||!fb) return '';
+  let aw=0,bw=0;
+  CC_KEYS.forEach(k=>{ const va=(fa.subscores||{})[k], vb=(fb.subscores||{})[k]; if(va!=null&&vb!=null){ if(va>vb)aw++; else if(vb>va)bw++; } });
+  let txt='';
+  if(fa.rating!=null&&fb.rating!=null){
+    const diff=Math.abs(fa.rating-fb.rating);
+    if(fa.rating>fb.rating) txt=`En nota objetiva gana <b>${esc(fa.title)}</b> por ${diff.toFixed(2)}. `;
+    else if(fb.rating>fa.rating) txt=`En nota objetiva gana <b>${esc(fb.title)}</b> por ${diff.toFixed(2)}. `;
+    else txt=`Empatan en nota objetiva. `;
+  }
+  if(aw||bw){ txt+=`Por indicadores, ${aw>bw?`<b>${esc(fa.title)}</b> domina`:bw>aw?`<b>${esc(fb.title)}</b> domina`:'quedan parejas'} (${aw}–${bw}).`; }
+  return txt?`<div class="cc-verdict">${txt}</div>`:'';
+}
+function ccSearch(side){
+  const inp=document.getElementById('cc-in-'+side), res=document.getElementById('cc-res-'+side); if(!inp||!res) return;
+  const list=filmSearchList(inp.value,12);
+  if(!inp.value.trim()||!list.length){ res.style.display='none'; res.innerHTML=''; return; }
+  res.innerHTML=list.map(f=>`<div class="cc-pick-item" onclick="ccPick('${side}',${f.id})"><img src="${f.poster?esc(f.poster):''}" onerror="this.style.visibility='hidden'"><div><div class="t">${esc(f.title)}</div><div class="m">${[f.director?esc(f.director.split(',')[0]):null,f.year||null].filter(Boolean).join(' · ')}</div></div></div>`).join('');
+  res.style.display='block';
+}
+function ccPick(side,id){ if(side==='a')ccA=id; else ccB=id; renderCaraCara(); }
 
 </script>
 </body>
