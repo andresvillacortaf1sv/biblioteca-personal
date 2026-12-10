@@ -2420,6 +2420,11 @@ html,body{max-width:100%;}
       <button type="button" class="fc-input dirdd-btn" id="fc-dir-btn" onclick="toggleDirDD(event)"><span id="fc-dir-label">Todos los directores</span><span style="opacity:.55;font-size:10px">▾</span></button>
       <input type="hidden" id="fc-director">
       <div class="dirdd-panel" id="fc-dir-panel" style="display:none">
+        <div class="dirdd-sort" style="margin-bottom:6px;">
+          <button type="button" id="dirdd-role-dir" class="on" onclick="setDirRole('Director')">Director</button>
+          <button type="button" id="dirdd-role-guion" onclick="setDirRole('Guion')">Guion</button>
+          <button type="button" id="dirdd-role-foto" onclick="setDirRole('Fotografia')">Foto</button>
+        </div>
         <input type="text" class="dirdd-search" id="fc-dir-search" placeholder="Buscar director…" oninput="renderDirDD()" onkeydown="if(event.key==='Escape')closeDirDD()">
         <div class="dirdd-sort">
           <button type="button" id="dirdd-sort-name" class="on" onclick="setDirDDSort('name')">A–Z</button>
@@ -3829,7 +3834,7 @@ function applyFilters() {
     if (q && !f.title.toLowerCase().includes(q) && !(f.director||'').toLowerCase().includes(q)) return false;
     if (noCtry && f.country && String(f.country).trim()!=='') return false;
     if (ctry && f.country!==ctry) return false;
-    if (dir && !(f.director||'').toLowerCase().includes(dir)) return false;
+    if (dir && !((f[dirRoleField()]||'')+'').toLowerCase().includes(dir)) return false;
     if (hasBucket) { if(f.rating==null) return false; if(Math.floor(f.rating)!==bucket) return false; }
     if (decade) { const yr=f.year||0; if(yr<decade||yr>=decade+10) return false; }
     if (yearExact) { if((f.year||0)!==yearExact) return false; }
@@ -9118,10 +9123,27 @@ function resetSubjectiveScores(){
    FILTRO DE DIRECTORES (Películas) — buscador con orden por nombre o cantidad
    ══════════════════════════════════════════════════════════════════════════ */
 let dirDDSort='name', dirDDList=[];
+let fcDirRole='Director';
+function dirRoleField(){ return fcDirRole==='Guion'?'writers':fcDirRole==='Fotografia'?'dop':'director'; }
+function dirRoleAll(){ return fcDirRole==='Guion'?'Todos los guionistas':fcDirRole==='Fotografia'?'Todos los dir. de foto':'Todos los directores'; }
+function dirRolePh(){ return fcDirRole==='Guion'?'Buscar guionista…':fcDirRole==='Fotografia'?'Buscar director de foto…':'Buscar director…'; }
 function buildDirDDList(){
-  const dm={};
-  FILMS.forEach(f=>{ if(!f.director||f.director.includes(','))return; const n=f.director.trim(); if(!n)return; dm[n]=(dm[n]||0)+1; });
+  const field=dirRoleField(); const dm={};
+  FILMS.forEach(f=>{ const raw=f[field]; if(!raw)return;
+    if(field==='director'){ if(String(raw).includes(','))return; const n=String(raw).trim(); if(n) dm[n]=(dm[n]||0)+1; }
+    else { String(raw).split(',').map(s=>s.trim()).filter(Boolean).forEach(n=>{ dm[n]=(dm[n]||0)+1; }); }
+  });
   dirDDList=Object.entries(dm).map(([name,n])=>({name,n}));
+}
+function setDirRole(r){
+  fcDirRole=r;
+  const map={Director:'dir',Guion:'guion',Fotografia:'foto'};
+  ['dir','guion','foto'].forEach(k=>{ const b=document.getElementById('dirdd-role-'+k); if(b) b.classList.toggle('on', map[r]===k); });
+  const hid=document.getElementById('fc-director'); if(hid) hid.value='';
+  const lbl=document.getElementById('fc-dir-label'); if(lbl) lbl.textContent=dirRoleAll();
+  const btn=document.getElementById('fc-dir-btn'); if(btn) btn.classList.remove('active');
+  const s=document.getElementById('fc-dir-search'); if(s){ s.value=''; s.placeholder=dirRolePh(); }
+  buildDirDDList(); renderDirDD(); applyFilters();
 }
 function setDirDDSort(s){
   dirDDSort=s;
@@ -9136,14 +9158,14 @@ function renderDirDD(){
   if(dirDDSort==='count') arr.sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name));
   else arr.sort((a,b)=>a.name.localeCompare(b.name));
   const cur=document.getElementById('fc-director').value;
-  let html=`<div class="dirdd-item${!cur?' sel':''}" onclick="pickDir('')">Todos los directores</div>`;
+  let html=`<div class="dirdd-item${!cur?' sel':''}" onclick="pickDir('')">${dirRoleAll()}</div>`;
   html+=arr.map(d=>`<div class="dirdd-item${cur===d.name?' sel':''}" onclick="pickDir('${jesc(d.name)}')"><span>${esc(d.name)}</span><span class="dirdd-n">${d.n}</span></div>`).join('');
   if(!arr.length) html+=`<div class="dirdd-empty">Sin resultados</div>`;
   list.innerHTML=html;
 }
 function pickDir(name){
   document.getElementById('fc-director').value=name;
-  document.getElementById('fc-dir-label').textContent=name||'Todos los directores';
+  document.getElementById('fc-dir-label').textContent=name||dirRoleAll();
   document.getElementById('fc-dir-btn').classList.toggle('active',!!name);
   closeDirDD();
   applyFilters();
