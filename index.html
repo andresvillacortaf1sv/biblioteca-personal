@@ -2036,6 +2036,9 @@ body.light .home-hero{--text:#f4efe7;--text2:#b8b3ab;--text3:#8a857d;--gold:#e0b
 .led-badge{font-family:'Fraunces',Georgia,serif;font-size:18px;color:var(--gold2);border:1px solid var(--border2);padding:9px 12px;white-space:nowrap;}
 .led-x{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:6px;}
 .led-x:hover{color:var(--red);}
+.led-acts{display:flex;align-items:center;gap:1px;}
+.led-mv{background:none;border:none;color:var(--text3);font-size:15px;cursor:pointer;padding:4px 5px;line-height:1;border-radius:5px;}
+.led-mv:hover{color:var(--gold2);background:var(--bg3);}
 .led-pick{width:100%;background:var(--bg2);border:1px solid var(--border2);color:var(--text);padding:11px 14px;font-size:14px;font-family:inherit;}
 .led-pick:focus{outline:none;border-color:var(--gold2);}
 .led-presult{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);cursor:pointer;}
@@ -2050,8 +2053,8 @@ body.light .home-hero{--text:#f4efe7;--text2:#b8b3ab;--text3:#8a857d;--gold:#e0b
   .ced-entry .ced-meta{display:none;}
   .led-grid{grid-template-columns:1fr !important;}
   .ced-two{grid-template-columns:1fr !important;}
-  .led-row{grid-template-columns:30px 48px minmax(0,1fr) auto;}
-  .led-row .led-x{display:none;}
+  .led-row{grid-template-columns:28px 44px minmax(0,1fr) auto auto;gap:12px;}
+  .led-row .led-acts .led-x{display:none;}
 }
 </style>
 
@@ -2575,6 +2578,11 @@ html,body{max-width:100%;}
     <div id="filmog-list-panel" class="fmg-body">
       <div class="fmg-dirlist">
         <div class="fmg-filter-wrap">
+          <select id="filmog-list-role" class="fmg-filter" onchange="setFilmogLibRole(this.value)" style="margin-bottom:9px;">
+            <option value="Director">Mis directores</option>
+            <option value="Guion">Mis guionistas</option>
+            <option value="Fotografia">Mis directores de foto</option>
+          </select>
           <input type="text" id="filmog-list-search" class="fmg-filter" placeholder="Filtrar por nombre…" oninput="renderFilmogDirList()">
           <div class="fmg-sort-row">
             <select id="filmog-list-sort" class="fmg-filter" onchange="setFilmogSort(this.value)">
@@ -4650,34 +4658,45 @@ function setFilmogSort(v){ filmogSort = v; renderFilmogDirList(); }
 const filmogCache = {};   // name -> promise of TMDB data
 const filmogTotals = {};  // name -> total largometrajes (resolved)
 
-function filmogLibDirs(){
+let filmogLibRole='Director';
+const FILMOG_ROLE_WORD={Director:['director','directores'],Guion:['guionista','guionistas'],Fotografia:['director de foto','directores de foto']};
+function setFilmogLibRole(r){ filmogLibRole=r||'Director'; filmogSelected=null; renderFilmogDirList(); const d=document.getElementById('filmog-dir-detail'); if(d) d.innerHTML='<div class="fmg-empty">Elegí a alguien de la lista para ver su obra — cuáles ya viste y cuáles te faltan.</div>'; }
+function filmogLibPeople(role){
+  const field = role==='Guion'?'writers' : role==='Fotografia'?'dop' : 'director';
   const dm = {};
   FILMS.forEach(f=>{
-    if(!f.director || f.director.includes(',')) return;
-    const name = f.director.trim(); if(!name) return;
-    if(!dm[name]) dm[name] = {name, n:0, rsum:0, rn:0};
-    dm[name].n++;
-    if(f.rating!=null){dm[name].rsum+=f.rating;dm[name].rn++;}
+    const raw = f[field]; if(!raw) return;
+    let names;
+    if(field==='director'){ if(String(raw).includes(',')) return; names=[String(raw).trim()]; }
+    else { names=String(raw).split(',').map(s=>s.trim()).filter(Boolean); }
+    names.forEach(name=>{
+      if(!name) return;
+      if(!dm[name]) dm[name] = {name, n:0, rsum:0, rn:0};
+      dm[name].n++;
+      if(f.rating!=null){dm[name].rsum+=f.rating;dm[name].rn++;}
+    });
   });
   return Object.values(dm);
 }
+function filmogLibDirs(){ return filmogLibPeople('Director'); }
 
 function renderFilmogDirList() {
   const wrap = document.getElementById('filmog-list-results');
   if(!wrap) return;
   const q = (document.getElementById('filmog-list-search')?.value||'').toLowerCase().trim();
-  let dirs = filmogLibDirs();
+  let dirs = filmogLibPeople(filmogLibRole);
   if(q) dirs = dirs.filter(d=>d.name.toLowerCase().includes(q));
   const pct = d => { const t=filmogTotals[d.name]; return t ? d.n/t : -1; };
   if(filmogSort==='name')      dirs.sort((a,b)=>a.name.localeCompare(b.name));
   else if(filmogSort==='avg')  dirs.sort((a,b)=>((b.rn?b.rsum/b.rn:-1)-(a.rn?a.rsum/a.rn:-1)) || b.n-a.n || a.name.localeCompare(b.name));
   else if(filmogSort==='pct')  dirs.sort((a,b)=>(pct(b)-pct(a)) || b.n-a.n || a.name.localeCompare(b.name));
   else                         dirs.sort((a,b)=>b.n-a.n || a.name.localeCompare(b.name));
+  const rw=FILMOG_ROLE_WORD[filmogLibRole]||FILMOG_ROLE_WORD.Director;
   const countEl=document.getElementById('filmog-list-count');
-  if(countEl) countEl.textContent = dirs.length + (dirs.length===1?' director':' directores');
+  if(countEl) countEl.textContent = dirs.length + ' ' + (dirs.length===1?rw[0]:rw[1]);
 
   if(!dirs.length){
-    wrap.innerHTML = '<div class="fmg-empty" style="padding:24px 22px">Sin directores con ese nombre.</div>';
+    wrap.innerHTML = '<div class="fmg-empty" style="padding:24px 22px">'+(q?('Sin '+rw[1]+' con ese nombre.'):('Todavía no hay '+rw[1]+'. '+(filmogLibRole!=='Director'?'Agregá o editá películas para que carguen su guion/fotografía desde TMDB.':'')))+'</div>';
     return;
   }
 
@@ -4803,7 +4822,7 @@ function selectFilmogDir(name){
     const sel = wrap.querySelector(`.fmg-ditem[data-dir="${cssAttr(name)}"]`);
     if(sel) sel.scrollIntoView({block:'nearest'});
   }
-  renderFilmogDetailInto(name, document.getElementById('filmog-dir-detail'));
+  renderFilmogDetailInto(name, document.getElementById('filmog-dir-detail'), filmogLibRole);
 }
 
 // Detalle editorial del director (compartido por "Mis directores" y "Buscar por director")
@@ -8087,7 +8106,11 @@ function ledViewDetail(lists,id){
       '<div class="led-thumb" style="'+(ledPoster(f)?'background-image:url(\''+esc(ledPoster(f))+'\');':'')+'"></div>'+
       '<div style="min-width:0;"><h3 style="font-family:\'Fraunces\',Georgia,serif;font-weight:400;font-size:23px;line-height:1.1;margin-bottom:5px;">'+esc(f.title)+' <span style="color:var(--text3);font-size:18px;">'+esc(f.year||'')+'</span></h3><div style="font-size:12px;color:var(--text2);margin-bottom:7px;">'+esc(f.director||'—')+(f.country?' · '+esc(f.country):'')+'</div>'+(note?'<p style="font-size:13px;line-height:1.5;color:var(--text3);margin:0;font-style:italic;">'+esc(note)+'</p>':'')+'</div>'+
       '<div class="led-badge">'+(ledNum(f)?fmtR(f.rating):'—')+'</div>'+
-      '<button class="led-x" title="Quitar" onclick="ledRemoveFilm(\''+esc(l.id)+'\',\''+esc(f.id)+'\')">×</button>'+
+      '<div class="led-acts">'+
+        '<button class="led-mv" title="Subir" onclick="ledMoveFilm(\''+esc(l.id)+'\',\''+esc(f.id)+'\',-1)">↑</button>'+
+        '<button class="led-mv" title="Bajar" onclick="ledMoveFilm(\''+esc(l.id)+'\',\''+esc(f.id)+'\',1)">↓</button>'+
+        '<button class="led-x" title="Quitar" onclick="ledRemoveFilm(\''+esc(l.id)+'\',\''+esc(f.id)+'\')">×</button>'+
+      '</div>'+
     '</div>';
   }).join('') || '<p style="color:var(--text3);padding:30px 0;">Esta lista está vacía. Añade películas abajo.</p>';
   return (
@@ -8102,6 +8125,7 @@ function ledViewDetail(lists,id){
       '<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--text3);padding-bottom:30px;border-bottom:1px solid var(--border2);"><span style="color:var(--text);">'+fs.length+' películas</span><span style="opacity:.4;">/</span><span>Promedio '+ledAvg(l)+'</span><span style="opacity:.4;">/</span><span>Actualizada '+ledFmtDate(l.updated||l.created)+'</span></div>'+
     '</section>'+
     '<section style="max-width:1020px;margin:0 auto;padding:8px 40px 48px;">'+
+      (fs.length>1?'<div style="display:flex;align-items:center;gap:10px;padding:0 0 10px;flex-wrap:wrap;"><span style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);">Ordenar</span><select onchange="ledSortList(\''+esc(l.id)+'\',this.value)" class="fmg-filter" style="max-width:230px;"><option value="">Manual (con ↑ ↓)</option><option value="rating_desc">Nota: mayor → menor</option><option value="rating_asc">Nota: menor → mayor</option><option value="year_desc">Año: nuevo → viejo</option><option value="year_asc">Año: viejo → nuevo</option><option value="title">Título (A–Z)</option></select></div>':'')+
       rows+
       '<div style="margin-top:26px;"><div class="led-eyebrow" style="margin-bottom:12px;">Añadir película</div>'+
       '<div style="border:1px solid var(--border2);"><div style="padding:16px;border-bottom:1px solid var(--border);"><input id="led-pick" class="led-pick" type="text" placeholder="Busca por título o director…" value="'+esc(LED.q||'')+'" oninput="LED.q=this.value;ledRenderPicker(\''+esc(l.id)+'\')"></div><div class="led-presults" id="led-presults"></div></div></div>'+
@@ -8127,7 +8151,30 @@ function ledAddFilm(listId,filmId){
 }
 function ledRemoveFilm(listId,filmId){
   var lists=getLists(); var l=lists.filter(function(x){return String(x.id)===String(listId);})[0]; if(!l) return;
-  l.films=(l.films||[]).filter(function(x){return x!==filmId;}); l.updated=Date.now(); saveLists(lists); renderLists();
+  l.films=(l.films||[]).filter(function(x){return String(x)!==String(filmId);}); l.updated=Date.now(); saveLists(lists); renderLists();
+}
+function ledMoveFilm(listId,filmId,dir){
+  var lists=getLists(); var l=lists.filter(function(x){return String(x.id)===String(listId);})[0]; if(!l||!l.films) return;
+  var i=l.films.findIndex(function(x){return String(x)===String(filmId);}); if(i<0) return;
+  var j=i+dir; if(j<0||j>=l.films.length) return;
+  var t=l.films[i]; l.films[i]=l.films[j]; l.films[j]=t;
+  l.updated=Date.now(); saveLists(lists); renderLists();
+}
+function ledSortList(listId,mode){
+  if(!mode) return;
+  var lists=getLists(); var l=lists.filter(function(x){return String(x.id)===String(listId);})[0]; if(!l) return;
+  var fs=ledFilms(l);
+  var cmp={
+    rating_desc:function(a,b){return ledNum(b)-ledNum(a);},
+    rating_asc:function(a,b){return ledNum(a)-ledNum(b);},
+    year_desc:function(a,b){return (b.year||0)-(a.year||0);},
+    year_asc:function(a,b){return (a.year||0)-(b.year||0);},
+    title:function(a,b){return String(a.title||'').localeCompare(String(b.title||''));}
+  }[mode];
+  if(!cmp) return;
+  fs.sort(cmp);
+  l.films=fs.map(function(f){return f.id;});
+  l.updated=Date.now(); saveLists(lists); renderLists();
 }
 function ledViewEditor(lists,id){
   var l=id?lists.filter(function(x){return String(x.id)===String(id);})[0]:null; var v=l||{tag:'Por director'};
