@@ -3400,6 +3400,10 @@ html,body{max-width:100%;}
         <div class="fg"><label>País</label><input type="text" id="f-country" placeholder="País de producción"></div>
       </div>
       <div class="frow">
+        <div class="fg"><label>✍️ Guion</label><input type="text" id="f-writers" placeholder="Guionista(s) — se autocompleta desde TMDB"></div>
+        <div class="fg"><label>📷 Fotografía</label><input type="text" id="f-dop" placeholder="Director de fotografía — se autocompleta desde TMDB"></div>
+      </div>
+      <div class="frow">
         <div class="fg"><label>Tipo</label><select id="f-tipo" onchange="onTipoChange()" style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;padding:8px 10px;outline:none;font-family:inherit;"><option value="largometraje">Largometraje</option><option value="cortometraje">Cortometraje</option><option value="documental">Documental</option><option value="serie">Serie</option></select></div>
         <div class="fg"><label>Año</label><input type="number" id="f-year" placeholder="2024" min="1900" max="2030"></div>
         <div class="fg"><label>Fecha de visionado</label><input type="date" id="f-watched-date"></div>
@@ -3976,6 +3980,8 @@ function openForm(id) {
   document.getElementById('f-year').value=f?.year||'';
   document.getElementById('f-director').value=f?.director||'';
   document.getElementById('f-country').value=f?.country||'';
+  document.getElementById('f-writers').value=f?.writers||'';
+  document.getElementById('f-dop').value=f?.dop||'';
   document.getElementById('f-comment').value=f?.comment||'';
   document.getElementById('f-lb').value=f?.letterboxd||'';
   document.getElementById('f-streaming').value=f?.streaming||'';
@@ -4205,6 +4211,12 @@ async function searchTMDB() {
   } catch(e){wrap.innerHTML=`<div style="font-size:12px;color:var(--text3);padding:5px 0">Error. Revisá tu <a href="https://www.themoviedb.org/settings/api" target="_blank" style="color:var(--gold)">API key</a>.</div>`;}
 }
 
+function tmdbCrewRoles(crew){
+  crew=crew||[];
+  const writers=[...new Set(crew.filter(c=>['Writer','Screenplay','Story','Author','Novel','Teleplay'].includes(c.job)).map(c=>c.name))].slice(0,4).join(', ');
+  const dop=[...new Set(crew.filter(c=>c.job==='Director of Photography').map(c=>c.name))].slice(0,2).join(', ');
+  return {writers, dop};
+}
 async function tmdbPickFilm(id) {
   const top=__tmdbResults[id];
   if(!top){ searchTMDB(); return; }
@@ -4217,6 +4229,9 @@ async function tmdbPickFilm(id) {
       fetch(`https://api.themoviedb.org/3/movie/${top.id}/images?api_key=${TMDB_KEY}`).then(r=>r.json()).catch(()=>({}))
     ]);
     const director=credData.crew?.find(c=>c.job==='Director')?.name||'';
+    const roles=tmdbCrewRoles(credData.crew);
+    if(roles.writers) document.getElementById('f-writers').value=roles.writers;
+    if(roles.dop) document.getElementById('f-dop').value=roles.dop;
     if(top.title) document.getElementById('f-title').value=top.title;
     if(yr)        document.getElementById('f-year').value=yr;
     if(director)  document.getElementById('f-director').value=director;
@@ -4280,6 +4295,8 @@ function saveFilm() {
     addedAt:isEdit?((FILMS.find(f=>f.id===parseInt(eid))||{}).addedAt||null):Date.now(),
     year:parseInt(document.getElementById('f-year').value)||null,
     director:document.getElementById('f-director').value.trim(),
+    writers:(document.getElementById('f-writers').value||'').trim()||null,
+    dop:(document.getElementById('f-dop').value||'').trim()||null,
     country:document.getElementById('f-country').value.trim(),
     rating:obj,
     comment:document.getElementById('f-comment').value.trim(),
@@ -4933,6 +4950,10 @@ async function prefillFromTMDB(tmdbId, title, year, posterPath) {
     const director = data.credits?.crew?.find(p=>p.job==='Director')?.name || '';
     const dirInput = document.getElementById('f-director');
     if(dirInput && director) dirInput.value = director;
+    const roles = tmdbCrewRoles(data.credits?.crew);
+    const wIn=document.getElementById('f-writers'), dIn=document.getElementById('f-dop');
+    if(wIn && roles.writers) wIn.value = roles.writers;
+    if(dIn && roles.dop) dIn.value = roles.dop;
 
     // Set poster
     if(posterPath) {
