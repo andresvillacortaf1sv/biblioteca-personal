@@ -2846,6 +2846,20 @@ html,body{max-width:100%;}
 .det-ficha-row:last-child{border-bottom:none;}
 .det-ficha-row span{color:var(--text3);text-transform:uppercase;font-size:10px;letter-spacing:.06em;align-self:center;}
 .det-ficha-row b{color:var(--text);font-weight:500;text-align:right;}
+.ser-import{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 10px;}
+.ser-import button{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;color:var(--gold2);padding:8px 13px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s;}
+.ser-import button:hover{border-color:var(--gold2);}
+.ser-status{font-size:11.5px;color:var(--text3);}
+.ser-empty{font-size:12px;color:var(--text3);line-height:1.5;padding:8px 2px;font-style:italic;}
+.ser-season{margin-top:12px;}
+.ser-season-h{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold2);font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;}
+.ser-season-h span{color:var(--text3);font-weight:400;letter-spacing:0;}
+.ser-ep{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);}
+.ser-ep-n{width:26px;flex-shrink:0;text-align:center;font-family:'Fraunces',serif;font-size:14px;color:var(--text3);}
+.ser-ep-t{flex:1;min-width:0;font-size:12.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ser-ep input{width:64px;flex-shrink:0;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;color:var(--text);padding:6px 8px;font-size:12.5px;font-family:inherit;outline:none;text-align:center;}
+.ser-ep input:focus{border-color:var(--gold2);}
+#ser-eps{max-height:420px;overflow-y:auto;margin-top:4px;}
 </style>
 
 
@@ -3430,6 +3444,8 @@ html,body{max-width:100%;}
         <div class="sec-lbl" style="margin:0;">🎯 Notas y evaluación</div>
         <button type="button" onclick="clearFilmScores()" title="Borra las 8 notas objetivas y el Gusto Personal para volver a evaluar la película desde cero. La reseña y el resto de los datos no se tocan." style="background:none;border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--text3);cursor:pointer;font-family:inherit;transition:.15s;" onmouseover="this.style.color='var(--red)';this.style.borderColor='var(--red)'" onmouseout="this.style.color='var(--text3)';this.style.borderColor='var(--border)'">🗑 Borrar todas las notas</button>
       </div>
+      <div id="series-panel" style="display:none"></div>
+      <div id="obj-eval-block">
       <div class="subscores-grid">
         <div class="score-inp-grp">
           <label id="lbl-direction">Dirección</label>
@@ -3474,8 +3490,9 @@ html,body{max-width:100%;}
       </div>
       <div id="tipo-eval-note" style="display:none;font-size:11px;color:var(--text3);margin-top:-4px;padding:0 2px 6px;"></div>
       <div class="avg-preview">
-        <span>Nota objetiva (promedio de los 7 indicadores)</span>
+        <span>Nota objetiva (promedio de los 8 indicadores)</span>
         <strong id="avg-val">—</strong>
+      </div>
       </div>
       <div class="divider"></div>
       <div class="sec-lbl">❤️ Evaluación subjetiva</div>
@@ -3917,6 +3934,7 @@ function openDetail(id) {
     <div class="det-body">
       ${subHTML}
       ${f.streaming?`<div class="det-meta-row"><span>Dónde ver:</span>${esc(f.streaming)}</div>`:''}
+      ${f.tipo==='serie'&&Array.isArray(f.episodes)&&f.episodes.length?`<div class="det-meta-row"><span>Serie:</span>${f.episodes.length} capítulos · ${f.episodes.filter(e=>e.rating!=null).length} calificados${(()=>{const r=f.episodes.filter(e=>e.rating!=null);return r.length?' · prom '+fmtR(r.reduce((a,e)=>a+e.rating,0)/r.length):'';})()}</div>`:''}
       ${f.comment?`<div class="det-comment">${esc(f.comment)}</div>`:''}
       <div id="det-ficha" class="det-ficha"></div>
       <div class="det-actions">
@@ -3968,6 +3986,9 @@ function openForm(id) {
   });
   _formPrevTipo=f?.tipo||'largometraje';
   applyTipoLabels(_formPrevTipo);
+  SERIES_EPS=(f&&Array.isArray(f.episodes))?f.episodes.map(e=>Object.assign({},e)):[];
+  SERIES_TVID=(f&&f.tvId)||null;
+  syncSeriesUI();
   updatePreviews();
   document.getElementById('ov-form').classList.add('on');
   setTimeout(()=>document.getElementById('f-title').focus(),80);
@@ -4029,7 +4050,16 @@ function onTipoChange(){
   if(crossing){ ['ss-acting','ss-script'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; }); }
   _formPrevTipo=tipo;
   applyTipoLabels(tipo);
+  syncSeriesUI();
   updatePreviews();
+}
+let SERIES_EPS=[], SERIES_TVID=null;
+function syncSeriesUI(){
+  const tipo=(document.getElementById('f-tipo')||{}).value||'largometraje';
+  const isSerie=tipo==='serie';
+  const ob=document.getElementById('obj-eval-block'); if(ob) ob.style.display=isSerie?'none':'';
+  const sp=document.getElementById('series-panel'); if(sp) sp.style.display=isSerie?'block':'none';
+  if(isSerie) renderSeriesPanel();
 }
 
 // DESACTIVADO. Antes borraba las evaluaciones objetivas y, al re-ejecutarse
@@ -4224,7 +4254,15 @@ function saveFilm() {
   const getN=id=>{const v=parseFloat(document.getElementById(id).value);return isNaN(v)?null:Math.round(v*100)/100;};
   const sc={direction:getN('ss-direction'),script:getN('ss-script'),acting:getN('ss-acting'),visual:getN('ss-visual'),editing:getN('ss-editing'),sound:getN('ss-sound'),impact:getN('ss-impact'),authorial:getN('ss-authorial'),personal:getN('ss-personal')};
   const filled=[sc.direction,sc.script,sc.acting,sc.visual,sc.editing,sc.sound,sc.impact,sc.authorial].filter(v=>v!==null);
-  const obj=filled.length?Math.round(filled.reduce((a,b)=>a+b,0)/filled.length*100)/100:null;
+  let obj=filled.length?Math.round(filled.reduce((a,b)=>a+b,0)/filled.length*100)/100:null;
+  const tipoVal=document.getElementById('f-tipo').value||'largometraje';
+  let episodes=null, tvId=null, scFinal=sc;
+  if(tipoVal==='serie'){
+    episodes=SERIES_EPS.slice(); tvId=SERIES_TVID;
+    const rated=episodes.filter(e=>e.rating!=null);
+    obj=rated.length?Math.round(rated.reduce((a,e)=>a+e.rating,0)/rated.length*100)/100:null;
+    scFinal={personal:sc.personal};
+  }
   const rwCount=parseInt(document.getElementById('f-rewatch-count').value)||1;
   const film={
     id:isEdit?parseInt(eid):Date.now(),title,
@@ -4245,7 +4283,9 @@ function saveFilm() {
     format:document.getElementById('f-format').value||null,
     price:parseFloat(document.getElementById('f-price').value)||null,
     edition:document.getElementById('f-edition').value.trim()||null,
-    subscores:sc
+    subscores:scFinal,
+    episodes:episodes,
+    tvId:tvId
   };
   if(isEdit){const i=FILMS.findIndex(f=>f.id===film.id);if(i>=0)FILMS[i]=film;else FILMS.unshift(film);}
   else FILMS.unshift(film);
@@ -9347,6 +9387,76 @@ function ccSearch(side){
   res.style.display='block';
 }
 function ccPick(side,id){ if(side==='a')ccA=id; else ccB=id; renderCaraCara(); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   SERIES — temporadas y capítulos (nota de la serie = promedio de capítulos)
+   ══════════════════════════════════════════════════════════════════════════ */
+function seriesAvg(){ const r=SERIES_EPS.filter(e=>e.rating!=null); return r.length?r.reduce((a,e)=>a+e.rating,0)/r.length:null; }
+function renderSeriesPanel(){
+  const sp=document.getElementById('series-panel'); if(!sp) return;
+  const avg=seriesAvg();
+  const rated=SERIES_EPS.filter(e=>e.rating!=null).length;
+  const seasons={};
+  SERIES_EPS.forEach((e,i)=>{ (seasons[e.s]=seasons[e.s]||[]).push(i); });
+  let html=`<div class="sec-lbl" style="margin-top:4px;">📺 Capítulos de la serie</div>
+    <div class="ser-import"><button type="button" onclick="importSeriesTMDB()">⬇ Importar temporadas y capítulos (TMDB)</button><span id="ser-import-status" class="ser-status"></span></div>
+    <div class="avg-preview"><span>Nota de la serie (promedio de capítulos) · <em id="ser-avg-n">${rated}/${SERIES_EPS.length}</em> calificados</span><strong id="ser-avg-val">${avg!=null?fmtR(avg):'—'}</strong></div>
+    <div id="ser-eps">`;
+  if(!SERIES_EPS.length){
+    html+=`<div class="ser-empty">Poné el título arriba y tocá «Importar» para traer las temporadas y capítulos desde TMDB. Después calificás cada capítulo y la nota de la serie se calcula sola.</div>`;
+  } else {
+    Object.keys(seasons).map(Number).sort((a,b)=>a-b).forEach(s=>{
+      html+=`<div class="ser-season"><div class="ser-season-h">Temporada ${s} <span>${seasons[s].length} cap.</span></div>`;
+      seasons[s].forEach(i=>{ const e=SERIES_EPS[i];
+        html+=`<div class="ser-ep"><span class="ser-ep-n">${e.e}</span><span class="ser-ep-t">${esc(e.title||('Episodio '+e.e))}</span><input type="number" min="0" max="10" step="0.5" value="${e.rating!=null?e.rating:''}" placeholder="—" oninput="seriesSetRating(${i},this.value)"></div>`;
+      });
+      html+='</div>';
+    });
+  }
+  html+='</div>';
+  sp.innerHTML=html;
+}
+function seriesSetRating(i,v){
+  if(!SERIES_EPS[i]) return;
+  const n=parseFloat(v); SERIES_EPS[i].rating=isNaN(n)?null:Math.round(n*100)/100;
+  const avg=seriesAvg(); const rated=SERIES_EPS.filter(e=>e.rating!=null).length;
+  const av=document.getElementById('ser-avg-val'); if(av) av.textContent=avg!=null?fmtR(avg):'—';
+  const an=document.getElementById('ser-avg-n'); if(an) an.textContent=rated+'/'+SERIES_EPS.length;
+}
+async function importSeriesTMDB(){
+  const title=(document.getElementById('f-title').value||'').trim();
+  const st=document.getElementById('ser-import-status');
+  if(!title){ if(st) st.textContent=' Poné el título primero'; return; }
+  if(st) st.textContent=' Buscando serie…';
+  try{
+    const s=await fetch(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_KEY}&query=${encodeURIComponent(title)}&language=es`).then(r=>r.json());
+    const tv=(s.results||[])[0];
+    if(!tv){ if(st) st.textContent=' No encontré la serie en TMDB'; return; }
+    SERIES_TVID=tv.id;
+    const det=await fetch(`https://api.themoviedb.org/3/tv/${tv.id}?api_key=${TMDB_KEY}&language=es`).then(r=>r.json());
+    const seasons=(det.seasons||[]).filter(se=>se.season_number>0);
+    const prev={}; SERIES_EPS.forEach(e=>{ prev[e.s+'x'+e.e]=e.rating; });
+    const eps=[];
+    for(let k=0;k<seasons.length;k++){
+      if(st) st.textContent=` Cargando temporada ${seasons[k].season_number} (${k+1}/${seasons.length})…`;
+      const sd=await fetch(`https://api.themoviedb.org/3/tv/${tv.id}/season/${seasons[k].season_number}?api_key=${TMDB_KEY}&language=es`).then(r=>r.json()).catch(()=>({}));
+      (sd.episodes||[]).forEach(ep=>{
+        const key=seasons[k].season_number+'x'+ep.episode_number;
+        eps.push({s:seasons[k].season_number, e:ep.episode_number, title:ep.name||('Episodio '+ep.episode_number), air_date:ep.air_date||null, rating:(prev[key]!=null?prev[key]:null)});
+      });
+    }
+    if(!eps.length){ if(st) st.textContent=' TMDB no devolvió capítulos'; return; }
+    SERIES_EPS=eps;
+    if(st) st.textContent=` ✓ ${eps.length} capítulos importados`;
+    renderSeriesPanel();
+    const dirEl=document.getElementById('f-director');
+    if(dirEl && !dirEl.value && det.created_by && det.created_by.length) dirEl.value=det.created_by.map(c=>c.name).join(', ');
+    const yrEl=document.getElementById('f-year');
+    if(yrEl && !yrEl.value && det.first_air_date) yrEl.value=parseInt(det.first_air_date.slice(0,4))||'';
+    const stEl=document.getElementById('ser-import-status'); // re-grab (panel re-rendered)
+    if(stEl) stEl.textContent=` ✓ ${eps.length} capítulos importados`;
+  }catch(e){ const st2=document.getElementById('ser-import-status'); if(st2) st2.textContent=' Error consultando TMDB'; }
+}
 
 /* ══════════════════════════════════════════════════════════════════════════
    AÑADIR A LISTA DESDE LA FICHA — curar desde cualquier película
