@@ -2567,7 +2567,7 @@ html,body{max-width:100%;}
       <h1 class="fmg-title">Filmografías</h1>
       <div class="fmg-tabs">
         <button id="filmog-tab-list" class="fmg-tab on" onclick="switchFilmogTab('list')">📋 Mis directores</button>
-        <button id="filmog-tab-dir" class="fmg-tab" onclick="switchFilmogTab('dir')">Buscar por director</button>
+        <button id="filmog-tab-dir" class="fmg-tab" onclick="switchFilmogTab('dir')">Buscar persona</button>
         <button id="filmog-tab-movie" class="fmg-tab" onclick="switchFilmogTab('movie')">🔎 Buscar en TMDB</button>
       </div>
     </div>
@@ -2592,9 +2592,14 @@ html,body{max-width:100%;}
         <div class="fmg-empty">Elegí un director de la lista para ver su obra completa — cuáles ya viste y cuáles te faltan.</div>
       </div>
     </div>
-    <!-- Buscar por director -->
+    <!-- Buscar por persona -->
     <div id="filmog-dir-panel" style="display:none;padding:0 28px 40px;">
       <div class="filmog-search-row">
+        <select id="filmog-role" onchange="filmogRoleChange()" class="fmg-filter" style="flex:0 0 auto;max-width:190px;">
+          <option value="Director">Director</option>
+          <option value="Guion">Guionista</option>
+          <option value="Fotografia">Dir. de fotografía</option>
+        </select>
         <input type="text" id="filmog-input" placeholder="Nombre del director..." onkeydown="if(event.key==='Enter')searchFilmog()">
         <button onclick="searchFilmog()">Buscar filmografía</button>
       </div>
@@ -4709,8 +4714,11 @@ function updateFilmogRow(name){
 }
 
 // Trae y cachea datos TMDB del director (créditos + bio)
-function fetchDirFilmogTMDB(name){
-  if(filmogCache[name]) return filmogCache[name];
+function fetchDirFilmogTMDB(name, role){
+  role = role||'Director';
+  const cfg = FILMOG_ROLES[role]||FILMOG_ROLES.Director;
+  const ck = name+'|'+role;
+  if(filmogCache[ck]) return filmogCache[ck];
   // fetch con un reintento ante el límite de TMDB (429 / status_code 25)
   const tf = async (url)=>{
     let r = await fetch(url); let j = await r.json().catch(()=>({}));
@@ -4722,11 +4730,11 @@ function fetchDirFilmogTMDB(name){
     const pData = await tf(`https://api.themoviedb.org/3/search/person?api_key=${TMDB_KEY}&query=${q}&language=es`);
     const results = pData.results || [];
     const norm = normName(name);
-    // elegí a la persona correcta: coincidencia de nombre y/o que sea director (evita homónimos)
+    // elegí a la persona correcta: coincidencia de nombre y/o del departamento del rol (evita homónimos)
     const person =
-      results.find(r=>normName(r.name)===norm && r.known_for_department==='Directing') ||
+      results.find(r=>normName(r.name)===norm && r.known_for_department===cfg.dept) ||
       results.find(r=>normName(r.name)===norm) ||
-      results.find(r=>r.known_for_department==='Directing') ||
+      results.find(r=>r.known_for_department===cfg.dept) ||
       results[0];
     if(!person) return null;
     const [cred, credEs, det] = await Promise.all([
@@ -4734,16 +4742,18 @@ function fetchDirFilmogTMDB(name){
       tf(`https://api.themoviedb.org/3/person/${person.id}/movie_credits?api_key=${TMDB_KEY}&language=es`),
       tf(`https://api.themoviedb.org/3/person/${person.id}?api_key=${TMDB_KEY}&language=es`),
     ]);
-    const directed = (cred.crew||[]).filter(m=>m.job==='Director'&&m.release_date).sort((a,b)=>b.release_date.localeCompare(a.release_date));
+    // crew del rol elegido, sin duplicar una misma película (un guionista puede tener Writer+Story)
+    const seenId={}; const directed=[];
+    (cred.crew||[]).filter(m=>cfg.jobs.includes(m.job)&&m.release_date).sort((a,b)=>b.release_date.localeCompare(a.release_date)).forEach(m=>{ if(!seenId[m.id]){ seenId[m.id]=1; directed.push(m); } });
     const esTitleMap = {}; (credEs.crew||[]).forEach(m=>{ if(m.id) esTitleMap[m.id]=m.title; });
     const country = (det.place_of_birth||'').split(',').pop().trim();
     if(!directed.length) return null;
-    return { person, directed, esTitleMap, total:directed.length, country,
+    return { person, directed, esTitleMap, total:directed.length, country, role,
              by:(det.birthday||'').slice(0,4), dy:(det.deathday||'').slice(0,4) };
   })();
-  filmogCache[name] = p;
+  filmogCache[ck] = p;
   // No cachear fallos ni vacíos: si no hubo datos (429, sin resultados), permití reintentar al próximo clic.
-  p.then(v=>{ if(!v) delete filmogCache[name]; }).catch(()=>{ delete filmogCache[name]; });
+  p.then(v=>{ if(!v) delete filmogCache[ck]; }).catch(()=>{ delete filmogCache[ck]; });
   return p;
 }
 
@@ -4780,23 +4790,28 @@ function selectFilmogDir(name){
 }
 
 // Detalle editorial del director (compartido por "Mis directores" y "Buscar por director")
-async function renderFilmogDetailInto(name, container){
+async function renderFilmogDetailInto(name, container, role){
   if(!container) return;
+  role = role||'Director';
+  const isDir = role==='Director';
+  const cfg = FILMOG_ROLES[role]||FILMOG_ROLES.Director;
   container.innerHTML = `<div class="fmg-empty">Cargando filmografía de ${esc(name)}…</div>`;
   let data;
-  try { data = await fetchDirFilmogTMDB(name); }
+  try { data = await fetchDirFilmogTMDB(name, role); }
   catch(e){ container.innerHTML = `<div class="fmg-empty">Error al consultar TMDB. Revisá tu conexión.</div>`; return; }
-  if(!data){ container.innerHTML = `<div class="fmg-empty">No encontramos a “${esc(name)}” en TMDB.</div>`; return; }
-  filmogTotals[name]=data.total; updateFilmogRow(name);
+  if(!data){ container.innerHTML = `<div class="fmg-empty">No encontramos a “${esc(name)}” como ${esc(cfg.word)} en TMDB.</div>`; return; }
+  if(isDir){ filmogTotals[name]=data.total; updateFilmogRow(name); }
 
-  const {seen, unseen} = filmogSeenSplit(data.directed, data.esTitleMap, [name, data.person.name]);
+  const {seen, unseen} = filmogSeenSplit(data.directed, data.esTitleMap, isDir?[name, data.person.name]:null);
+  const dirName = isDir ? data.person.name : '';
   const total = data.total || (seen.length+unseen.length);
   const rated = seen.filter(s=>s.mf.rating!=null);
   const avg = rated.length ? (rated.reduce((a,s)=>a+s.mf.rating,0)/rated.length) : null;
   const pct = total ? Math.round(seen.length/total*100) : 0;
   const faltan = Math.max(0, total - seen.length);
   const years = data.by ? (data.by + (data.dy ? '–'+data.dy : '')) : '';
-  const metaBits = [data.country, years, total+' largometraje'+(total!==1?'s':'')].filter(Boolean).join(' · ');
+  const roleTag = isDir ? '' : cfg.word.charAt(0).toUpperCase()+cfg.word.slice(1);
+  const metaBits = [roleTag, data.country, years, total+' película'+(total!==1?'s':'')].filter(Boolean).join(' · ');
 
   // pendientes destacadas: por popularidad
   const highlights = unseen.slice().sort((a,b)=>(b.vote_count||0)-(a.vote_count||0)).slice(0,12);
@@ -4820,8 +4835,8 @@ async function renderFilmogDetailInto(name, container){
       <div class="fmg-miss-ct">${esc(title)}</div>
       <div class="fmg-cy">${yr} · falta</div>
       <div class="fmg-miss-acts">
-        <button class="fmg-addmini" onclick="preloadForm('${jesc(title)}','${jesc(data.person.name)}','${jesc(poster)}','${yr}')">+ Vista</button>
-        <button class="fmg-addmini" onclick="addToWatchlist(null,'${jesc(title)}','${yr}','${jesc(data.person.name)}','${jesc(poster)}')">+ Watchlist</button>
+        <button class="fmg-addmini" onclick="preloadForm('${jesc(title)}','${jesc(dirName)}','${jesc(poster)}','${yr}')">+ Vista</button>
+        <button class="fmg-addmini" onclick="addToWatchlist(null,'${jesc(title)}','${yr}','${jesc(dirName)}','${jesc(poster)}')">+ Watchlist</button>
       </div>
     </div>`;
   }).join('');
@@ -4941,10 +4956,21 @@ async function prefillFromTMDB(tmdbId, title, year, posterPath) {
   }
 }
 
+const FILMOG_ROLES={
+  Director:{jobs:['Director'], dept:'Directing', word:'director', ph:'Nombre del director…'},
+  Guion:{jobs:['Writer','Screenplay','Story','Author','Novel','Characters','Co-Writer','Teleplay'], dept:'Writing', word:'guionista', ph:'Nombre del guionista…'},
+  Fotografia:{jobs:['Director of Photography','Cinematography'], dept:'Camera', word:'director de fotografía', ph:'Nombre del director de fotografía…'}
+};
+function filmogRoleChange(){
+  const r=(document.getElementById('filmog-role')||{}).value||'Director';
+  const inp=document.getElementById('filmog-input');
+  if(inp) inp.placeholder=(FILMOG_ROLES[r]||FILMOG_ROLES.Director).ph;
+}
 function searchFilmog() {
   const name=document.getElementById('filmog-input').value.trim();
-  if(!name){showToast('Escribí el nombre del director');return;}
-  renderFilmogDetailInto(name, document.getElementById('filmog-results'));
+  const role=(document.getElementById('filmog-role')||{}).value||'Director';
+  if(!name){showToast('Escribí el nombre de la persona');return;}
+  renderFilmogDetailInto(name, document.getElementById('filmog-results'), role);
 }
 
 function preloadForm(title,director,poster,year) {
