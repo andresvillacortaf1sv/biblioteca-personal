@@ -2313,7 +2313,6 @@ html,body{max-width:100%;}
       <button class="nav-btn" onclick="switchView('top100films',this)">Top 100</button>
       <button class="nav-btn" onclick="switchView('comparativa',this)">Comparativa</button>
       <button class="nav-btn" onclick="switchView('caracara',this)">Cara a cara</button>
-      <button class="nav-btn" onclick="ecWrappedOpen()">Año Cinéfilo</button>
       <button class="nav-btn" onclick="switchView('objetivos',this)">Objetivos</button>
       <button class="nav-btn" onclick="switchView('descubrir',this)">Descubrir</button>
       <button class="nav-btn" onclick="switchView('lists',this)">Listas</button>
@@ -2887,6 +2886,13 @@ html,body{max-width:100%;}
 .col-film-t{font-size:10.5px;color:var(--text2);margin-top:6px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .col-film-y{font-size:9.5px;color:var(--text3);margin-top:1px;}
 .col-empty{padding:60px 28px;text-align:center;color:var(--text3);line-height:1.6;}
+.col-miss-btn{margin-top:4px;background:none;border:1px solid var(--border2);border-radius:7px;color:var(--text3);padding:7px 12px;font-size:11.5px;cursor:pointer;font-family:inherit;transition:.15s;}
+.col-miss-btn:hover{border-color:var(--gold2);color:var(--gold2);}
+.col-miss{margin-top:10px;}
+.col-miss-note{font-size:12px;color:var(--text3);padding:8px 2px;line-height:1.5;}
+.col-miss-done{font-size:12.5px;color:#7ddf9b;padding:8px 2px;}
+.col-miss-h{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold2);font-weight:600;margin:6px 0 10px;}
+.col-miss-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:12px;}
 .dia-rew{padding:10px 28px 4px;}
 .dia-rew-h{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold2);font-weight:600;margin-bottom:10px;}
 .det-lmenu{margin-top:10px;border:1px solid var(--border2);border-radius:9px;background:var(--bg2);padding:10px;}
@@ -9688,7 +9694,29 @@ function fillSagasDatalist(){
   dl.innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join('');
 }
 let colQuery='';
+let colNames=[];
 function colSearch(v){ colQuery=v; renderColeccionesList(); }
+function sagaNorm(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
+async function sagaFindMissing(idx){
+  const name=colNames[idx]; if(name==null) return;
+  const box=document.getElementById('col-miss-'+idx); if(!box) return;
+  box.innerHTML='<div class="col-miss-note">Buscando la colección en TMDB…</div>';
+  try{
+    const sres=await fetch(`https://api.themoviedb.org/3/search/collection?api_key=${TMDB_KEY}&query=${encodeURIComponent(name)}&language=es`).then(r=>r.json());
+    const col=(sres.results||[])[0];
+    if(!col){ box.innerHTML='<div class="col-miss-note">TMDB no tiene una colección con ese nombre. Funciona con franquicias reales (Star Wars, El Padrino, Toy Story, El Señor de los Anillos…).</div>'; return; }
+    const det=await fetch(`https://api.themoviedb.org/3/collection/${col.id}?api_key=${TMDB_KEY}&language=es`).then(r=>r.json());
+    const parts=(det.parts||[]).slice().sort((a,b)=>(a.release_date||'').localeCompare(b.release_date||''));
+    const have={}; FILMS.forEach(f=>{ have[sagaNorm(f.title)]=1; });
+    const missing=parts.filter(pt=>!have[sagaNorm(pt.title)]);
+    if(!parts.length){ box.innerHTML='<div class="col-miss-note">La colección existe pero TMDB no listó sus películas.</div>'; return; }
+    if(!missing.length){ box.innerHTML=`<div class="col-miss-done">✓ Colección completa: tenés las ${parts.length} de «${esc(det.name||name)}».</div>`; return; }
+    box.innerHTML=`<div class="col-miss-h">Te faltan ${missing.length} de ${parts.length} · «${esc(det.name||name)}»</div><div class="col-miss-grid">`+
+      missing.map(pt=>{ const yr=pt.release_date?pt.release_date.slice(0,4):''; const ps=pt.poster_path?`https://image.tmdb.org/t/p/w342${pt.poster_path}`:null;
+        return `<div class="col-film"><div class="col-film-poster" onclick="window.open('https://www.themoviedb.org/movie/${pt.id}','_blank')">${ps?`<img src="${ps}" loading="lazy" onerror="this.style.display='none'">`:`<span class="col-film-noimg">${esc(pt.title||'')}</span>`}</div><div class="col-film-t">${esc(pt.title||'')}</div><div class="col-film-y">${yr}</div><button class="desc-addwl" onclick="descAddWl(this,${JSON.stringify(pt.title||'').replace(/"/g,'&quot;')},'${yr}','${ps?('https://image.tmdb.org/t/p/w500'+pt.poster_path):''}')">+ Watchlist</button></div>`;
+      }).join('')+'</div>';
+  }catch(e){ box.innerHTML='<div class="col-miss-note">Error consultando TMDB. Probá de nuevo.</div>'; }
+}
 function renderColecciones(){
   const wrap=document.getElementById('colecciones-wrap'); if(!wrap) return;
   wrap.innerHTML=`<div class="col-head">
@@ -9712,8 +9740,9 @@ function renderColeccionesList(){
   if(q) names=names.filter(n=>n.toLowerCase().includes(q));
   names.sort((a,b)=> sagas[b].films.length-sagas[a].films.length || a.localeCompare(b));
   if(!names.length){ host.innerHTML=`<div class="col-empty">Ninguna colección coincide con «${esc(colQuery)}».</div>`; return; }
+  colNames=names;
   let html='<div class="col-list">';
-  names.forEach(n=>{
+  names.forEach((n,idx)=>{
     const films=sagas[n].films.slice().sort((a,b)=>(a.year||0)-(b.year||0));
     const rated=films.filter(f=>f.rating!=null);
     const avg=rated.length?(rated.reduce((s,f)=>s+f.rating,0)/rated.length):null;
@@ -9721,7 +9750,10 @@ function renderColeccionesList(){
       <div class="col-saga-h"><span class="col-saga-name">${esc(n)}</span><span class="col-saga-n">${films.length} película${films.length!==1?'s':''}</span>${avg!=null?`<span class="col-saga-avg">★ ${fmtR(avg)} prom.</span>`:''}</div>
       <div class="col-strip">`+
       films.map(f=>`<div class="col-film" onclick="openDetail(${f.id})"><div class="col-film-poster">${f.rating!=null?`<span class="col-film-rt">${fmtR(f.rating)}</span>`:''}${f.poster?`<img src="${esc(f.poster)}" loading="lazy" onerror="this.style.display='none'">`:`<span class="col-film-noimg">${esc(f.title)}</span>`}</div><div class="col-film-t">${esc(f.title)}</div><div class="col-film-y">${f.year||''}</div></div>`).join('')+
-      `</div></div>`;
+      `</div>
+      <button class="col-miss-btn" onclick="sagaFindMissing(${idx})">🔎 ¿Faltan películas? Buscar la colección en TMDB</button>
+      <div class="col-miss" id="col-miss-${idx}"></div>
+    </div>`;
   });
   html+='</div>';
   host.innerHTML=html;
