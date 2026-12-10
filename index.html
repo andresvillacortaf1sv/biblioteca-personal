@@ -51,6 +51,9 @@ header{position:sticky;top:0;z-index:100;background:rgba(11,11,14,0.97);backdrop
 .header-nav::-webkit-scrollbar{display:none;}
 .nav{display:flex;gap:0;}
 .nav-btn{background:none;border:none;border-bottom:2px solid transparent;padding:10px 14px;font-size:12px;font-weight:400;color:var(--text3);transition:.15s;white-space:nowrap;letter-spacing:.01em;}
+.nav-btn.nav-oscars{color:var(--gold2);font-weight:600;}
+.nav-btn.nav-oscars.on{color:var(--gold);border-bottom-color:var(--gold);}
+.nav-btn.nav-oscars:hover{color:var(--gold);}
 .nav-btn:hover{color:var(--text);border-bottom-color:var(--border2);}
 .nav-btn.on{color:var(--text);border-bottom-color:var(--gold2);font-weight:500;}
 .view{display:none;}.view.on{display:block;}
@@ -2309,16 +2312,16 @@ html,body{max-width:100%;}
       <button class="nav-btn" onclick="switchView('ranking',this)">Mi Ranking</button>
       <button class="nav-btn" onclick="switchView('top100films',this)">Top 100</button>
       <button class="nav-btn" onclick="switchView('comparativa',this)">Comparativa</button>
-      <button class="nav-btn" onclick="switchView('oscars',this)">Óscars 2027</button>
-      <button class="nav-btn" onclick="switchView('diario',this)">Diario</button>
       <button class="nav-btn" onclick="switchView('caracara',this)">Cara a cara</button>
       <button class="nav-btn" onclick="ecWrappedOpen()">Año Cinéfilo</button>
       <button class="nav-btn" onclick="switchView('lists',this)">Listas</button>
-      <button class="nav-btn" onclick="switchView('rewatched',this)">Re-vistas</button>
+      <button class="nav-btn" onclick="switchView('diario',this)">Re-vistas</button>
+      <button class="nav-btn" onclick="switchView('colecciones',this)">Colecciones</button>
       <button class="nav-btn" onclick="switchView('filmog',this)">Filmografías</button>
       <button class="nav-btn" onclick="switchView('top100',this)">Top 100 Directores</button>
       <button class="nav-btn" onclick="switchView('collection',this)">Colección Física</button>
       <button class="nav-btn" onclick="switchView('stats',this)">Estadísticas</button>
+      <button class="nav-btn nav-oscars" onclick="switchView('oscars',this)">★ Óscars 2027</button>
     </nav>
   </div>
 </header>
@@ -2762,6 +2765,50 @@ html,body{max-width:100%;}
 <div id="view-diario" class="view">
   <div id="diario-wrap"></div>
 </div>
+
+<div id="view-colecciones" class="view">
+  <div id="colecciones-wrap"></div>
+</div>
+
+<style id="ec-col-css">
+.col-head{padding:40px 28px 10px;}
+.col-eyebrow{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+.col-title{font-family:'Fraunces',serif;font-size:clamp(30px,5vw,46px);font-weight:400;letter-spacing:-.01em;margin-top:8px;}
+.col-sub{font-size:12.5px;color:var(--text3);margin-top:8px;max-width:600px;line-height:1.55;}
+.col-search{margin:16px 28px 0;}
+.col-search input{width:100%;max-width:420px;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--text);padding:10px 13px;font-size:13px;font-family:inherit;outline:none;}
+.col-search input:focus{border-color:var(--gold2);}
+.col-list{padding:20px 28px 70px;}
+.col-saga{margin-bottom:34px;}
+.col-saga-h{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--border);}
+.col-saga-name{font-family:'Fraunces',serif;font-size:22px;color:var(--text);}
+.col-saga-n{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;}
+.col-saga-avg{margin-left:auto;font-size:12px;color:var(--gold2);font-family:'Fraunces',serif;}
+.col-strip{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin;}
+.col-film{flex:0 0 108px;cursor:pointer;transition:.18s;}
+.col-film:hover{transform:translateY(-3px);}
+.col-film-poster{aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--bg3);border:1px solid var(--border);position:relative;}
+.col-film-poster img{width:100%;height:100%;object-fit:cover;display:block;}
+.col-film-noimg{width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:9px;color:var(--text3);padding:6px;}
+.col-film-rt{position:absolute;top:0;right:0;background:rgba(10,10,13,.9);color:var(--gold2);font-size:10px;font-weight:600;padding:2px 6px;border-bottom-left-radius:6px;}
+.col-film-t{font-size:10.5px;color:var(--text2);margin-top:6px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.col-film-y{font-size:9.5px;color:var(--text3);margin-top:1px;}
+.col-empty{padding:60px 28px;text-align:center;color:var(--text3);line-height:1.6;}
+.dia-rew{padding:10px 28px 4px;}
+.dia-rew-h{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold2);font-weight:600;margin-bottom:10px;}
+.det-lmenu{margin-top:10px;border:1px solid var(--border2);border-radius:9px;background:var(--bg2);padding:10px;}
+.det-lmenu-h{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);margin-bottom:8px;}
+.det-lrows{max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;}
+.det-lrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:6px;cursor:pointer;font-size:12.5px;color:var(--text2);background:var(--bg3);transition:.12s;}
+.det-lrow:hover{color:var(--text);}
+.det-lrow.in{color:var(--gold2);border:1px solid rgba(240,192,80,.4);}
+.det-lrow-n{font-size:10.5px;color:var(--text3);flex-shrink:0;}
+.det-lempty{font-size:12px;color:var(--text3);padding:6px 2px 10px;font-style:italic;}
+.det-lnew{display:flex;gap:6px;margin-top:9px;}
+.det-lnew input{flex:1;min-width:0;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;color:var(--text);padding:8px 10px;font-size:12px;font-family:inherit;outline:none;}
+.det-lnew input:focus{border-color:var(--gold2);}
+.det-lnew button{background:var(--gold);color:#0b0b0e;border:none;border-radius:7px;padding:8px 13px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;}
+</style>
 
 <div id="view-caracara" class="view">
   <div id="caracara-wrap"></div>
@@ -3256,6 +3303,9 @@ html,body{max-width:100%;}
       <div class="frow">
         <div class="fg"><label>Letterboxd (opcional)</label><input type="text" id="f-lb" placeholder="https://boxd.it/..."></div>
         <div class="fg"><label>📺 Dónde ver</label><input type="text" id="f-streaming" placeholder="Netflix, HBO Max..."></div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label>🗂️ Saga / Colección (opcional)</label><input type="text" id="f-saga" list="f-sagas-dl" placeholder="Ej: Star Wars, Studio Ghibli, Criterion, El Padrino..." autocomplete="off"><datalist id="f-sagas-dl"></datalist></div>
       </div>
       <div class="rewatch-count-row">
         <label for="f-rewatch-count">🔁 Número de veces que la viste</label>
@@ -3791,9 +3841,11 @@ function openDetail(id) {
       ${f.comment?`<div class="det-comment">${esc(f.comment)}</div>`:''}
       <div class="det-actions">
         <button class="det-btn edit" onclick="closeOv('ov-detail');openForm(${f.id})">Editar</button>
+        <button class="det-btn" onclick="toggleDetListMenu(${f.id})">＋ Lista</button>
         ${f.letterboxd?`<a class="det-btn" href="${esc(f.letterboxd)}" target="_blank">Letterboxd</a>`:''}
         <button class="det-btn del" onclick="closeOv('ov-detail');confirmDel(${f.id})">Eliminar</button>
       </div>
+      <div id="det-listmenu" style="display:none"></div>
     </div>`;
   document.getElementById('ov-detail').classList.add('on');
 }
@@ -3816,6 +3868,8 @@ function openForm(id) {
   document.getElementById('f-comment').value=f?.comment||'';
   document.getElementById('f-lb').value=f?.letterboxd||'';
   document.getElementById('f-streaming').value=f?.streaming||'';
+  document.getElementById('f-saga').value=f?.saga||'';
+  fillSagasDatalist();
   document.getElementById('f-poster').value=f?.poster||'';
   document.getElementById('f-watched-date').value=f?.watchedDate||'';
   document.getElementById('f-rewatch-count').value=f?.rewatchCount||1;
@@ -4100,6 +4154,7 @@ function saveFilm() {
     comment:document.getElementById('f-comment').value.trim(),
     letterboxd:document.getElementById('f-lb').value.trim(),
     streaming:document.getElementById('f-streaming').value.trim(),
+    saga:(document.getElementById('f-saga').value||'').trim()||null,
     poster:document.getElementById('f-poster').value||null,
     watchedDate:document.getElementById('f-watched-date').value||null,
     rewatchCount:rwCount,
@@ -7148,6 +7203,7 @@ function switchView(view,el) {
   else if(view==='comparativa') renderComparativa();
   else if(view==='oscars') renderOscars();
   else if(view==='diario') renderDiario();
+  else if(view==='colecciones') renderColecciones();
   else if(view==='caracara') renderCaraCara();
   else if(view==='filmog') renderFilmogDirList();
 }
@@ -7795,7 +7851,7 @@ function renderBlog(){
 
 /* ─────────────────────────── LISTAS ─────────────────────────── */
 function ledPoster(f){ if(!f||!f.poster) return null; return f.poster.indexOf('http')===0 ? f.poster : 'https://image.tmdb.org/t/p/w342'+f.poster; }
-function ledFilms(l){ return (l.films||[]).map(function(id){ return FILMS.filter(function(f){return f.id===id;})[0]; }).filter(Boolean); }
+function ledFilms(l){ return (l.films||[]).map(function(id){ return FILMS.filter(function(f){return String(f.id)===String(id);})[0]; }).filter(Boolean); }
 function ledNum(f){ var r=parseFloat(f&&f.rating); return isNaN(r)?0:r; }
 function ledAvg(l){ var fs=ledFilms(l); if(!fs.length) return '—'; return (fs.reduce(function(s,f){return s+ledNum(f);},0)/fs.length).toFixed(1); }
 function ledFmtDate(ts){ var d=new Date(ts); if(isNaN(d)) return ''; return d.getDate()+' '+CED_MESES[d.getMonth()]+' '+d.getFullYear(); }
@@ -9047,16 +9103,24 @@ function renderDiario(){
   const thisYear=String(new Date().getFullYear());
   const vThisYear=diary.filter(e=>(e.date||'').slice(0,4)===thisYear).length;
   const uniqueFilms=new Set(diary.map(e=>e.filmId)).size;
+  const rew=FILMS.filter(f=>(f.rewatchCount||1)>1).sort((a,b)=>(b.rewatchCount||1)-(a.rewatchCount||1)).slice(0,14);
+  let strip='';
+  if(rew.length){
+    strip=`<div class="dia-rew"><div class="dia-rew-h">Tus más revisitadas</div><div class="col-strip">`+
+      rew.map(f=>`<div class="col-film" onclick="openDetail(${f.id})"><div class="col-film-poster"><span class="col-film-rt">×${f.rewatchCount||1}</span>${f.poster?`<img src="${esc(f.poster)}" loading="lazy" onerror="this.style.display='none'">`:`<span class="col-film-noimg">${esc(f.title)}</span>`}</div><div class="col-film-t">${esc(f.title)}</div></div>`).join('')+
+      `</div></div>`;
+  }
   let html=`<div class="dia-head">
     <div class="dia-eyebrow">Bitácora</div>
-    <div class="dia-title">Diario de visionados</div>
-    <div class="dia-sub">Registrá cada vez que ves (o revés) una película, con su fecha. Alimenta tu Año Cinéfilo.</div>
+    <div class="dia-title">Re-vistas · Diario</div>
+    <div class="dia-sub">Registrá cada vez que ves o revés una película, con su fecha. Tus revisiones se cuentan solas y alimentan tu Año Cinéfilo.</div>
   </div>
   <div class="dia-stats">
     <div class="dia-stat"><div class="v">${diary.length}</div><div class="l">Visionados</div></div>
     <div class="dia-stat"><div class="v">${vThisYear}</div><div class="l">En ${thisYear}</div></div>
     <div class="dia-stat"><div class="v">${uniqueFilms}</div><div class="l">Películas distintas</div></div>
   </div>
+  ${strip}
   <div class="dia-add">
     <div class="fld dia-pick">
       <label>Película</label>
@@ -9199,6 +9263,99 @@ function ccSearch(side){
   res.style.display='block';
 }
 function ccPick(side,id){ if(side==='a')ccA=id; else ccB=id; renderCaraCara(); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   AÑADIR A LISTA DESDE LA FICHA — curar desde cualquier película
+   ══════════════════════════════════════════════════════════════════════════ */
+function toggleDetListMenu(filmId){
+  const box=document.getElementById('det-listmenu'); if(!box) return;
+  if(box.style.display!=='none'){ box.style.display='none'; return; }
+  renderDetListMenu(filmId); box.style.display='block';
+}
+function renderDetListMenu(filmId){
+  const box=document.getElementById('det-listmenu'); if(!box) return;
+  const lists=(typeof getLists==='function')?getLists():[];
+  const rows=lists.map(l=>{
+    const inL=(l.films||[]).some(x=>String(x)===String(filmId));
+    return `<div class="det-lrow${inL?' in':''}" onclick="detToggleFilmList('${esc(String(l.id))}',${filmId})"><span class="det-lrow-t">${inL?'✓':'＋'} ${esc(l.title)}</span><span class="det-lrow-n">${(l.films||[]).length}</span></div>`;
+  }).join('') || `<div class="det-lempty">Todavía no tenés listas. Creá una abajo.</div>`;
+  box.innerHTML=`<div class="det-lmenu">
+    <div class="det-lmenu-h">Añadir a una lista</div>
+    <div class="det-lrows">${rows}</div>
+    <div class="det-lnew"><input type="text" id="det-lnew-in" placeholder="Nueva lista con esta película…" onkeydown="if(event.key==='Enter')detNewListWith(${filmId})"><button onclick="detNewListWith(${filmId})">Crear</button></div>
+  </div>`;
+}
+function detToggleFilmList(listId,filmId){
+  const lists=getLists(); const l=lists.find(x=>String(x.id)===String(listId)); if(!l) return;
+  l.films=l.films||[];
+  const idx=l.films.findIndex(x=>String(x)===String(filmId));
+  if(idx>=0) l.films.splice(idx,1); else l.films.push(filmId);
+  l.updated=Date.now(); saveLists(lists);
+  renderDetListMenu(filmId);
+  if(typeof showToast==='function') showToast(idx>=0?'Quitada de la lista':'✓ Añadida a la lista');
+}
+function detNewListWith(filmId){
+  const inp=document.getElementById('det-lnew-in'); if(!inp) return;
+  const title=(inp.value||'').trim(); if(!title){ if(typeof showToast==='function') showToast('Poné un nombre para la lista'); return; }
+  const lists=getLists();
+  lists.unshift({id:'led'+Date.now(),emoji:'🎬',title:title,tag:'Personal',desc:'',films:[filmId],created:Date.now(),updated:Date.now()});
+  saveLists(lists);
+  renderDetListMenu(filmId);
+  if(typeof showToast==='function') showToast('✓ Lista creada con esta película');
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   COLECCIONES — agrupación por saga / franquicia
+   ══════════════════════════════════════════════════════════════════════════ */
+function allSagas(){
+  const m={};
+  FILMS.forEach(f=>{ if(f.saga && String(f.saga).trim()){ const s=String(f.saga).trim(); if(!m[s]) m[s]={name:s,films:[]}; m[s].films.push(f); } });
+  return m;
+}
+function fillSagasDatalist(){
+  const dl=document.getElementById('f-sagas-dl'); if(!dl) return;
+  const names=Object.keys(allSagas()).sort((a,b)=>a.localeCompare(b));
+  dl.innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join('');
+}
+let colQuery='';
+function colSearch(v){ colQuery=v; renderColeccionesList(); }
+function renderColecciones(){
+  const wrap=document.getElementById('colecciones-wrap'); if(!wrap) return;
+  wrap.innerHTML=`<div class="col-head">
+    <div class="col-eyebrow">Franquicias · Sagas</div>
+    <div class="col-title">Colecciones</div>
+    <div class="col-sub">Tus películas agrupadas por saga o franquicia. Asigná la colección al añadir o editar una película, en el campo «Saga / Colección».</div>
+  </div>
+  <div class="col-search"><input type="text" id="col-search-in" placeholder="Buscar colección…" value="${esc(colQuery)}" oninput="colSearch(this.value)"></div>
+  <div id="col-list-host"></div>`;
+  renderColeccionesList();
+}
+function renderColeccionesList(){
+  const host=document.getElementById('col-list-host'); if(!host) return;
+  const sagas=allSagas();
+  if(!Object.keys(sagas).length){
+    host.innerHTML=`<div class="col-empty">Todavía no asignaste ninguna saga.<br>Editá una película y completá el campo «Saga / Colección» (por ejemplo: Star Wars, Studio Ghibli, El Padrino).</div>`;
+    return;
+  }
+  let names=Object.keys(sagas);
+  const q=colQuery.toLowerCase().trim();
+  if(q) names=names.filter(n=>n.toLowerCase().includes(q));
+  names.sort((a,b)=> sagas[b].films.length-sagas[a].films.length || a.localeCompare(b));
+  if(!names.length){ host.innerHTML=`<div class="col-empty">Ninguna colección coincide con «${esc(colQuery)}».</div>`; return; }
+  let html='<div class="col-list">';
+  names.forEach(n=>{
+    const films=sagas[n].films.slice().sort((a,b)=>(a.year||0)-(b.year||0));
+    const rated=films.filter(f=>f.rating!=null);
+    const avg=rated.length?(rated.reduce((s,f)=>s+f.rating,0)/rated.length):null;
+    html+=`<div class="col-saga">
+      <div class="col-saga-h"><span class="col-saga-name">${esc(n)}</span><span class="col-saga-n">${films.length} película${films.length!==1?'s':''}</span>${avg!=null?`<span class="col-saga-avg">★ ${fmtR(avg)} prom.</span>`:''}</div>
+      <div class="col-strip">`+
+      films.map(f=>`<div class="col-film" onclick="openDetail(${f.id})"><div class="col-film-poster">${f.rating!=null?`<span class="col-film-rt">${fmtR(f.rating)}</span>`:''}${f.poster?`<img src="${esc(f.poster)}" loading="lazy" onerror="this.style.display='none'">`:`<span class="col-film-noimg">${esc(f.title)}</span>`}</div><div class="col-film-t">${esc(f.title)}</div><div class="col-film-y">${f.year||''}</div></div>`).join('')+
+      `</div></div>`;
+  });
+  html+='</div>';
+  host.innerHTML=html;
+}
 
 </script>
 </body>
