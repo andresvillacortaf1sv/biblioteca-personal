@@ -2289,6 +2289,98 @@ html,body{max-width:100%;}
 .ec-rank-classify{font-size:11px;color:var(--gold2);border:1px dashed var(--border2);background:transparent;padding:6px 12px;border-radius:6px;cursor:pointer;font-family:inherit;}
 .ec-rank-classify:hover{border-color:var(--gold2);}
 @media(max-width:640px){ .ec-yr-grid{grid-template-columns:1fr;} .ec-months{gap:3px;} }
+
+/* ============================================================
+   CUADERNO — diario/ensayo (sección íntima de reseña)
+   ============================================================ */
+.nav-cuaderno{color:var(--gold2)!important;}
+#view-cuaderno{
+  --cu-ink:#15120d; --cu-ink2:#1d1913; --cu-ink3:#272118;
+  --cu-paper:#ece3d4; --cu-paper2:#b7ab97; --cu-paper3:#8a7f6d;
+  --cu-gold:#c9a24e; --cu-gold-soft:#e3c884; --cu-terra:#b9765a; --cu-line:#342c20;
+  --cu-measure:660px;
+  --cu-serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  background:var(--cu-ink); color:var(--cu-paper); font-family:var(--cu-serif); line-height:1.7;
+  margin:-16px -20px 0; min-height:calc(100vh - 120px);
+}
+#view-cuaderno ::selection{background:rgba(201,162,78,.28);}
+
+/* Portada / índice */
+.cu-cover{max-width:980px;margin:0 auto;padding:54px 22px 120px;}
+.cu-mast{text-align:center;border-bottom:1px solid var(--cu-line);padding-bottom:30px;margin-bottom:6px;position:relative;}
+.cu-mast .k{font-size:11px;letter-spacing:.42em;text-transform:uppercase;color:var(--cu-gold);}
+.cu-mast h1{font-family:var(--cu-serif);font-weight:500;font-size:clamp(40px,8vw,70px);margin:14px 0 10px;letter-spacing:-.01em;}
+.cu-mast .d{font-style:italic;color:var(--cu-paper2);font-size:17px;}
+.cu-new{margin-top:22px;display:inline-flex;align-items:center;gap:8px;background:var(--cu-gold);color:#201a0e;border:none;
+  border-radius:999px;padding:11px 22px;font-family:var(--cu-serif);font-size:15px;font-weight:600;cursor:pointer;transition:.18s;}
+.cu-new:hover{filter:brightness(1.06);}
+.cu-entry{display:grid;grid-template-columns:150px 1fr auto;gap:26px;align-items:center;padding:32px 0;border-bottom:1px solid var(--cu-line);cursor:pointer;transition:.2s;}
+.cu-entry:hover{background:linear-gradient(90deg,rgba(201,162,78,.05),transparent);}
+.cu-entry .thumb{aspect-ratio:3/4;border-radius:4px;border:1px solid var(--cu-line);background-size:cover;background-position:center;}
+.cu-entry .ek{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--cu-paper3);}
+.cu-entry h2{font-family:var(--cu-serif);font-weight:500;font-size:clamp(23px,3.2vw,30px);margin:8px 0 9px;line-height:1.14;}
+.cu-entry p{color:var(--cu-paper2);font-size:16px;margin:0;max-width:52ch;}
+.cu-entry:hover h2{color:var(--cu-gold-soft);}
+.cu-entry .ex{font-size:11.5px;color:var(--cu-paper3);margin-top:11px;letter-spacing:.04em;font-family:var(--cu-serif);}
+.cu-entry .act{display:flex;flex-direction:column;gap:6px;opacity:0;transition:.2s;}
+.cu-entry:hover .act{opacity:1;}
+.cu-entry .act button{background:none;border:1px solid var(--cu-line);color:var(--cu-paper3);border-radius:7px;padding:5px 10px;font-size:11px;cursor:pointer;font-family:inherit;transition:.15s;}
+.cu-entry .act button:hover{border-color:var(--cu-gold);color:var(--cu-gold-soft);}
+.cu-empty{max-width:560px;margin:70px auto;text-align:center;color:var(--cu-paper2);line-height:1.7;}
+.cu-empty .big{font-family:var(--cu-serif);font-size:30px;color:var(--cu-paper);margin-bottom:14px;}
+
+/* Lectura */
+.cu-reader{max-width:var(--cu-measure);margin:0 auto;padding:0 22px 120px;}
+.cu-back{display:inline-flex;align-items:center;gap:7px;margin:26px 0 0;background:none;border:none;color:var(--cu-paper3);font-family:inherit;font-size:13px;cursor:pointer;letter-spacing:.03em;}
+.cu-back:hover{color:var(--cu-gold-soft);}
+.cu-rhead{padding:34px 0 10px;text-align:center;}
+.cu-kicker{font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--cu-gold);}
+.cu-title{font-family:var(--cu-serif);font-weight:500;font-size:clamp(32px,6vw,52px);line-height:1.08;margin:18px 0 14px;letter-spacing:-.01em;}
+.cu-sub{font-style:italic;font-size:clamp(17px,2.4vw,21px);color:var(--cu-paper2);line-height:1.5;max-width:30em;margin:0 auto;}
+.cu-rmeta{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:24px;font-size:11.5px;letter-spacing:.06em;color:var(--cu-paper3);text-transform:uppercase;font-family:var(--cu-serif);}
+.cu-rmeta .dot{width:3px;height:3px;border-radius:50%;background:var(--cu-paper3);}
+.cu-tags{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:15px;}
+.cu-tag{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--cu-gold-soft);border:1px solid var(--cu-line);border-radius:999px;padding:4px 11px;}
+.cu-photo{position:relative;border-radius:4px;overflow:hidden;border:1px solid var(--cu-line);background:#000;}
+.cu-photo img{display:block;width:100%;height:100%;object-fit:cover;}
+.cu-hero{margin:38px 0 6px;aspect-ratio:16/9;}
+.cu-cap{font-size:12px;color:var(--cu-paper3);text-align:center;margin:12px auto 30px;max-width:var(--cu-measure);font-family:var(--cu-serif);}
+.cu-prose{font-size:19px;color:var(--cu-paper);}
+.cu-prose p{margin:0 0 1.35em;}
+.cu-prose p.lead:first-letter{font-size:3.3em;line-height:.82;float:left;font-weight:600;color:var(--cu-gold-soft);padding:6px 12px 0 0;font-family:var(--cu-serif);}
+.cu-prose h3{font-family:var(--cu-serif);font-weight:500;font-size:26px;margin:1.8em 0 .6em;letter-spacing:-.01em;}
+.cu-prose figure{margin:40px 0;}
+.cu-prose figure img{width:100%;border-radius:4px;border:1px solid var(--cu-line);display:block;}
+.cu-prose figcaption{font-size:12px;color:var(--cu-paper3);text-align:center;margin-top:11px;font-style:italic;}
+.cu-pull{margin:44px 0;text-align:center;}
+.cu-pull p{font-family:var(--cu-serif);font-style:italic;font-size:clamp(23px,3.6vw,30px);line-height:1.34;color:var(--cu-gold-soft);max-width:18em;margin:0 auto;}
+.cu-pull .rule{width:46px;height:1px;background:var(--cu-gold);margin:20px auto;opacity:.6;}
+.cu-prose blockquote{margin:36px 0;padding:6px 0 6px 26px;border-left:2px solid var(--cu-terra);}
+.cu-prose blockquote p{font-style:italic;font-size:20px;color:var(--cu-paper);margin:0 0 .5em;}
+.cu-prose blockquote cite{font-style:normal;font-size:12.5px;letter-spacing:.08em;color:var(--cu-paper3);text-transform:uppercase;}
+/* chip de película inline */
+.cu-film{color:var(--cu-gold-soft);text-decoration:none;border-bottom:1px dotted rgba(201,162,78,.6);cursor:pointer;white-space:nowrap;position:relative;}
+.cu-film::before{content:"▸";font-size:.7em;color:var(--cu-gold);margin-right:3px;vertical-align:1px;}
+.cu-film:hover{border-bottom-style:solid;}
+.cu-film .cu-pop{position:absolute;left:50%;bottom:140%;transform:translateX(-50%) translateY(6px);width:230px;background:var(--cu-ink2);border:1px solid var(--cu-line);border-radius:10px;padding:11px;display:flex;gap:11px;align-items:center;box-shadow:0 18px 40px rgba(0,0,0,.5);opacity:0;visibility:hidden;transition:.18s;z-index:30;text-align:left;}
+.cu-film:hover .cu-pop{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);}
+.cu-film .cu-pop .mini{width:46px;height:68px;border-radius:3px;flex-shrink:0;background-size:cover;background-position:center;background-color:var(--cu-ink3);}
+.cu-film .cu-pop .t{font-family:var(--cu-serif);font-size:14px;color:var(--cu-paper);line-height:1.2;}
+.cu-film .cu-pop .m{font-size:11px;color:var(--cu-paper3);margin-top:4px;letter-spacing:.03em;font-family:var(--cu-serif);}
+.cu-film .cu-pop .lib{display:inline-block;margin-top:7px;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--cu-gold);border:1px solid var(--cu-line);border-radius:999px;padding:2px 7px;font-family:var(--cu-serif);}
+/* pie: películas referenciadas */
+.cu-refs{margin-top:66px;border-top:1px solid var(--cu-line);padding-top:28px;}
+.cu-refs-h{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--cu-paper3);margin-bottom:18px;}
+.cu-refs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;}
+.cu-refcard{display:flex;gap:12px;align-items:flex-start;cursor:pointer;}
+.cu-refcard .mini{width:52px;height:78px;border-radius:3px;flex-shrink:0;border:1px solid var(--cu-line);background-size:cover;background-position:center;background-color:var(--cu-ink3);}
+.cu-refcard .t{font-family:var(--cu-serif);font-size:15px;line-height:1.2;}
+.cu-refcard:hover .t{color:var(--cu-gold-soft);}
+.cu-refcard .m{font-size:11.5px;color:var(--cu-paper3);margin-top:4px;font-family:var(--cu-serif);}
+.cu-refcard .tag{display:inline-block;margin-top:7px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--cu-line);border-radius:999px;padding:2px 7px;color:var(--cu-paper2);font-family:var(--cu-serif);}
+.cu-refcard .tag.lib{color:var(--cu-gold);border-color:rgba(201,162,78,.4);}
+.cu-sign{margin-top:52px;text-align:center;font-family:var(--cu-serif);font-style:italic;color:var(--cu-paper3);font-size:16px;}
+@media(max-width:620px){ #view-cuaderno{margin:-16px -12px 0;} .cu-entry{grid-template-columns:92px 1fr;gap:16px;} .cu-entry .act{display:none;} }
 </style>
 
 </head>
@@ -2319,6 +2411,7 @@ html,body{max-width:100%;}
       <button class="nav-btn" onclick="switchView('objetivos',this)">Objetivos</button>
       <button class="nav-btn" onclick="switchView('descubrir',this)">Descubrir</button>
       <button class="nav-btn" onclick="switchView('lists',this)">Listas</button>
+      <button class="nav-btn nav-cuaderno" onclick="switchView('cuaderno',this)">✒ Cuaderno</button>
       <button class="nav-btn" onclick="switchView('diario',this)">Re-vistas</button>
       <button class="nav-btn" onclick="switchView('colecciones',this)">Colecciones</button>
       <button class="nav-btn" onclick="switchView('filmog',this)">Filmografías</button>
@@ -2770,6 +2863,10 @@ html,body{max-width:100%;}
 
 <div id="view-oscars" class="view">
   <div id="oscars-wrap"></div>
+</div>
+
+<div id="view-cuaderno" class="view">
+  <div id="cuaderno-wrap"></div>
 </div>
 
 <div id="view-diario" class="view">
@@ -7411,6 +7508,7 @@ function switchView(view,el) {
   else if(view==='oscars') renderOscars();
   else if(view==='diario') renderDiario();
   else if(view==='colecciones') renderColecciones();
+  else if(view==='cuaderno') renderCuaderno();
   else if(view==='objetivos') renderObjetivos();
   else if(view==='descubrir') renderDescubrir();
   else if(view==='caracara') renderCaraCara();
@@ -8557,7 +8655,7 @@ function ecRenderYear(){
    estado de la biblioteca. Lectura pública, escritura solo del dueño.
    Inerte si supabase-config.js tiene placeholders.
    ══════════════════════════════════════════════════════════════════════════ */
-var EC_SYNC_KEYS = ['cl_films','cl_dels','cl_rankorder','cl_rankorder_pers','cl_blog','cl_col_wish','cl_watchlist','cl_lists','cl_eval_schema','cl_personal_reset','cl_oscars2027','cl_top100_notes','cl_diary','cl_goals','cl_rec_history'];
+var EC_SYNC_KEYS = ['cl_films','cl_dels','cl_rankorder','cl_rankorder_pers','cl_blog','cl_col_wish','cl_watchlist','cl_lists','cl_eval_schema','cl_personal_reset','cl_oscars2027','cl_top100_notes','cl_diary','cl_goals','cl_rec_history','cl_essays'];
 var ecSB = null, ecOwnerEmail = null, ecPushTimer = null, ecLastServerAt = null;
 
 function ecConfigured(){
@@ -9924,6 +10022,121 @@ function renderColeccionesList(){
   html+='</div>';
   host.innerHTML=html;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CUADERNO — diario/ensayo (sección íntima de reseña)   (cl_essays)
+   Fase 1: modelo de datos + portada (índice) + lectura.
+   El editor visual, fotos y referencias llegan en fases siguientes.
+   ══════════════════════════════════════════════════════════════════════════ */
+function ecEssays(){ try{ const e=idbGetSync('cl_essays', []); return Array.isArray(e)?e:[]; }catch(e){ return []; } }
+function ecEssaysSave(list){ try{ idbSetSync('cl_essays', list); }catch(e){} try{ if(typeof ecDirty==='function') ecDirty(true); if(typeof ecPush==='function') ecPush(); }catch(e){} }
+function cuEsc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function cuFmtDate(iso){
+  if(!iso) return '';
+  const d=new Date(iso); if(isNaN(d)) return '';
+  const mes=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  return `${d.getDate()} de ${mes[d.getMonth()]}, ${d.getFullYear()}`;
+}
+function cuReadMins(e){
+  if(e.readMins) return e.readMins;
+  const txt=(e.bodyHtml||'').replace(/<[^>]+>/g,' ');
+  const words=(txt.trim().match(/\S+/g)||[]).length;
+  return Math.max(1, Math.round(words/200));
+}
+function cuPoster(src){ if(!src) return ''; return src.startsWith('http')||src.startsWith('data:')?src:('https://image.tmdb.org/t/p/w185'+src); }
+
+let cuadernoOpenId=null;
+function renderCuaderno(){
+  cuadernoOpenId=null;
+  const wrap=document.getElementById('cuaderno-wrap'); if(!wrap) return;
+  const essays=ecEssays().slice().sort((a,b)=> String(b.date||b.createdAt||'').localeCompare(String(a.date||a.createdAt||'')));
+  let html=`<div class="cu-cover">
+    <div class="cu-mast">
+      <div class="k">El diario de un cinéfilo</div>
+      <h1>Cuaderno</h1>
+      <div class="d">Reseñas largas, ensayos y notas de re-visión${essays.length?` · ${essays.length} entrada${essays.length!==1?'s':''}`:''}</div>
+      <div><button class="cu-new" onclick="cuadernoNew()">✒ Nueva entrada</button></div>
+    </div>`;
+  if(!essays.length){
+    html+=`<div class="cu-empty"><div class="big">Todavía no escribiste nada aquí.</div>
+      Este es tu espacio para el texto largo: reseñas, ensayos y notas de re-visión, con fotos, citas y las películas que vas enlazando.<br><br>
+      Empezá tu primera entrada con <strong>✒ Nueva entrada</strong>.</div></div>`;
+    wrap.innerHTML=html; return;
+  }
+  essays.forEach(e=>{
+    const thumb=e.hero&&e.hero.src?`style="background-image:url('${cuEsc(cuPoster(e.hero.src))}');"`:`style="background:radial-gradient(120% 90% at 30% 20%,#3a3222,#100d09);"`;
+    const nrefs=(e.refs||[]).length;
+    html+=`<div class="cu-entry" onclick="openEssay('${cuEsc(e.id)}')">
+      <div class="thumb" ${thumb}></div>
+      <div>
+        <div class="ek">${cuEsc(e.kicker||'Entrada')}</div>
+        <h2>${cuEsc(e.title||'Sin título')}</h2>
+        ${e.subtitle?`<p>${cuEsc(e.subtitle)}</p>`:''}
+        <div class="ex">${cuFmtDate(e.date||e.createdAt)} · ${cuReadMins(e)} min${nrefs?` · ${nrefs} película${nrefs!==1?'s':''} referenciada${nrefs!==1?'s':''}`:''}</div>
+      </div>
+      <div class="act" onclick="event.stopPropagation()">
+        <button onclick="cuadernoEdit('${cuEsc(e.id)}')">Editar</button>
+        <button onclick="cuadernoDelete('${cuEsc(e.id)}')">Borrar</button>
+      </div>
+    </div>`;
+  });
+  html+='</div>';
+  wrap.innerHTML=html;
+}
+
+function openEssay(id){
+  const e=ecEssays().find(x=>String(x.id)===String(id));
+  if(!e){ renderCuaderno(); return; }
+  cuadernoOpenId=id;
+  const wrap=document.getElementById('cuaderno-wrap'); if(!wrap) return;
+  const tags=(e.tags||[]).map(t=>`<span class="cu-tag">${cuEsc(t)}</span>`).join('');
+  const hero=e.hero&&e.hero.src?`<figure class="cu-hero cu-photo"><img src="${cuEsc(cuPoster(e.hero.src))}" alt="" onerror="this.closest('figure').style.display='none'"></figure>${e.hero.caption?`<div class="cu-cap">${cuEsc(e.hero.caption)}</div>`:''}`:'';
+  const refs=(e.refs||[]);
+  const refsHtml=refs.length?`<div class="cu-refs"><div class="cu-refs-h">Películas referenciadas · ${refs.length}</div><div class="cu-refs-grid">${
+    refs.map(r=>{
+      const mini=r.poster?`style="background-image:url('${cuEsc(cuPoster(r.poster))}');"`:'';
+      const onclk=r.filmId?`onclick="openDetail(${JSON.stringify(r.filmId)})"`:(r.tmdbId?`onclick="window.open('https://www.themoviedb.org/movie/${cuEsc(r.tmdbId)}','_blank')"`:'');
+      return `<div class="cu-refcard" ${onclk}><div class="mini" ${mini}></div><div><div class="t">${cuEsc(r.title||'')}</div><div class="m">${[r.year,r.director].filter(Boolean).map(cuEsc).join(' · ')}</div><span class="tag ${r.inLib?'lib':''}">${r.inLib?'En tu biblioteca':'TMDB'}</span></div></div>`;
+    }).join('')
+  }</div></div>`:'';
+  wrap.innerHTML=`<div class="cu-reader">
+    <button class="cu-back" onclick="renderCuaderno()">← Volver al Cuaderno</button>
+    <header class="cu-rhead">
+      ${e.kicker?`<div class="cu-kicker">${cuEsc(e.kicker)}</div>`:''}
+      <h1 class="cu-title">${cuEsc(e.title||'Sin título')}</h1>
+      ${e.subtitle?`<p class="cu-sub">${cuEsc(e.subtitle)}</p>`:''}
+      <div class="cu-rmeta"><span>${cuFmtDate(e.date||e.createdAt)}</span><span class="dot"></span><span>${cuReadMins(e)} min de lectura</span>${e.author?`<span class="dot"></span><span>${cuEsc(e.author)}</span>`:''}</div>
+      ${tags?`<div class="cu-tags">${tags}</div>`:''}
+    </header>
+    ${hero}
+    <div class="cu-prose" id="cu-prose-body">${e.bodyHtml||''}</div>
+    ${refsHtml}
+    <div class="cu-sign">— A.</div>
+  </div>`;
+  // Enriquecer los chips de película con su tarjetita (pop) desde refs
+  const byId={}; refs.forEach(r=>{ if(r.id!=null) byId[String(r.id)]=r; });
+  wrap.querySelectorAll('.cu-film[data-ref]').forEach(a=>{
+    const r=byId[a.getAttribute('data-ref')]; if(!r) return;
+    const mini=r.poster?`style="background-image:url('${cuEsc(cuPoster(r.poster))}');"`:'';
+    const pop=document.createElement('span');
+    pop.className='cu-pop';
+    pop.innerHTML=`<span class="mini" ${mini}></span><span><span class="t">${cuEsc(r.title||'')}</span><span class="m">${[r.year,r.director].filter(Boolean).map(cuEsc).join(' · ')}</span>${r.inLib?`<br><span class="lib">En tu biblioteca</span>`:''}</span>`;
+    a.appendChild(pop);
+    if(r.filmId!=null) a.onclick=()=>openDetail(r.filmId);
+    else if(r.tmdbId!=null) a.onclick=()=>window.open('https://www.themoviedb.org/movie/'+r.tmdbId,'_blank');
+  });
+  window.scrollTo({top:0,behavior:'auto'});
+}
+
+function cuadernoDelete(id){
+  if(!confirm('¿Borrar esta entrada del Cuaderno? No se puede deshacer.')) return;
+  ecEssaysSave(ecEssays().filter(e=>String(e.id)!==String(id)));
+  renderCuaderno();
+  if(typeof showToast==='function') showToast('Entrada borrada');
+}
+// Fase 2: editor visual. Por ahora, aviso.
+function cuadernoNew(){ if(typeof showToast==='function') showToast('El editor de entradas llega en la próxima fase ✍'); }
+function cuadernoEdit(id){ cuadernoNew(); }
 
 </script>
 </body>
