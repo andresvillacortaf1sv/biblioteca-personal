@@ -33,7 +33,7 @@ Responde SOLO con JSON válido sin backticks:
     const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-      body: JSON.stringify({ model: 'openai/gpt-oss-120b', max_completion_tokens: 2048, reasoning_effort: 'low', temperature: 0.8, messages: [{ role: 'user', content: prompt }] }),
+      body: JSON.stringify({ model: 'openai/gpt-oss-20b', max_completion_tokens: 2048, reasoning_effort: 'low', temperature: 0.8, messages: [{ role: 'user', content: prompt }] }),
     });
 
     const groqData = await groqRes.json();
