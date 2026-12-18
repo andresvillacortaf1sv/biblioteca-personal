@@ -2396,16 +2396,6 @@ html,body{max-width:100%;}
           </div>
         </div>
 
-        <!-- Ciclo semanal -->
-        <div>
-          <div class="home-section-hd">
-            <div class="home-section-hd-title">Ciclo semanal</div>
-          </div>
-          <div id="home-cycle-body">
-            <div class="home-loading">Preparando ciclo…</div>
-          </div>
-        </div>
-
       </div>
     </div>
 
@@ -2544,6 +2534,7 @@ html,body{max-width:100%;}
       <option value="">Todas las décadas</option>
     </select>
     <input id="rank-fc-year" type="number" inputmode="numeric" min="1870" max="2035" placeholder="Año" oninput="renderRankingMain()" title="Filtrar el ranking por un año exacto" style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text2);font-size:12px;padding:5px 10px;outline:none;font-family:inherit;flex-shrink:0;width:76px;transition:.15s;" onfocus="this.style.borderColor='var(--gold2)'" onblur="this.style.borderColor='var(--border)'">
+    <input id="rank-fc-search" type="text" placeholder="Buscar película o director…" oninput="renderRankingMain()" title="Buscar dentro del ranking" style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text2);font-size:12px;padding:5px 10px;outline:none;font-family:inherit;flex-shrink:0;min-width:200px;transition:.15s;" onfocus="this.style.borderColor='var(--gold2)'" onblur="this.style.borderColor='var(--border)'">
     <button onclick="clearRankFilters()" id="rank-clear-btn" style="display:none;background:none;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text3);cursor:pointer;font-family:inherit;transition:.15s;padding:5px 10px;flex-shrink:0;" onmouseover="this.style.color='var(--gold2)';this.style.borderColor='var(--gold2)'" onmouseout="this.style.color='var(--text3)';this.style.borderColor='var(--border)'">✕ Limpiar</button>
     <!-- Cuadrito estilo Letterboxd -->
     <div id="rank-filter-badge" style="display:none;margin-left:auto;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:7px 14px;text-align:center;flex-shrink:0;">
@@ -4423,7 +4414,8 @@ function renderRankingMain() {
   const filterDecade=parseInt(filterDecadeRaw)||0;
   const filterYearRaw=(document.getElementById('rank-fc-year')?.value||'').trim();
   const filterYear=parseInt(filterYearRaw)||0;
-  const hasFilter=filterTipo||filterDir||filterCountry||filterDecadeRaw||filterYearRaw;
+  const filterSearch=(document.getElementById('rank-fc-search')?.value||'').trim().toLowerCase();
+  const hasFilter=filterTipo||filterDir||filterCountry||filterDecadeRaw||filterYearRaw||filterSearch;
   // Etiqueta del modo con el tipo elegido
   const tipoLbl={largometraje:'Largometrajes',documental:'Documentales',serie:'Series',cortometraje:'Cortometrajes'}[filterTipo]||'';
   const mlab=document.getElementById('rank-mode-label');
@@ -4446,6 +4438,7 @@ function renderRankingMain() {
     if(filterDir && f.director!==filterDir) continue;
     if(filterCountry && f.country!==filterCountry) continue;
     if(filterYear && (f.year||0)!==filterYear) continue;
+    if(filterSearch && !((f.title||'').toLowerCase().includes(filterSearch) || (f.director||'').toLowerCase().includes(filterSearch))) continue;
     if(filterDecade){
       const yr=f.year||0;
       if(filterDecade===1920){if(yr>=1930)continue;}
@@ -4496,6 +4489,8 @@ function clearRankFilters() {
   const c=document.getElementById('rank-fc-country');
   const dec=document.getElementById('rank-fc-decade');
   const yr=document.getElementById('rank-fc-year');
+  const sr=document.getElementById('rank-fc-search');
+  if(sr) sr.value='';
   if(t) t.value='';
   if(d) d.value='';
   if(c) c.value='';
@@ -5285,7 +5280,6 @@ function initHome(forceRefresh) {
   try{cached=idbGetSync(cacheKey,null);}catch(e){}
   if(cached&&!forceRefresh){
     renderHomeRecs(cached.recs, cached.aiGenerated);
-    renderHomeCycle(cached.cycle);
   }else{
     loadHomeAI(cacheKey);
   }
@@ -5461,13 +5455,35 @@ function buildRepresentativeSample(){
     .join('\n');
 }
 
+// Historial de recomendaciones ya mostradas (para no repetir)
+function getRecHistory(){ try{ const h=idbGetSync('cl_rec_history'); return Array.isArray(h)?h:[]; }catch(e){ return []; } }
+function pushRecHistory(titles){
+  try{
+    const prev=getRecHistory();
+    const norm=t=>(t||'').trim().toLowerCase();
+    const seen=new Set(prev.map(norm));
+    const add=(titles||[]).filter(t=>t&&!seen.has(norm(t)));
+    const merged=[...add, ...prev].slice(0,80); // más recientes primero, máx 80
+    idbSetSync('cl_rec_history', merged);
+    if(typeof ecDirty==='function'){ ecDirty(true); if(typeof ecPush==='function') ecPush(); }
+  }catch(e){ console.warn('[BibliotecaPersonal] No se pudo guardar historial de recs:', e.message); }
+}
+// Resumen de lo último visto, para orientar las recomendaciones
+function buildRecentlyWatched(){
+  const withDate = FILMS.filter(f=>f.watchedDate).slice();
+  withDate.sort((a,b)=> String(b.watchedDate).localeCompare(String(a.watchedDate)));
+  const recent = withDate.slice(0,10);
+  if(!recent.length) return '';
+  return recent.map(f=>`${f.title} (${f.year||'?'}) — ${f.director||'?'}${f.subscores?.personal!=null?' · gusto '+f.subscores.personal:(f.rating!=null?' · nota '+f.rating:'')}`).join('\n');
+}
+
 async function loadHomeAI(cacheKey){
   const recsEl=document.getElementById('home-recs-body');
-  const cycleEl=document.getElementById('home-cycle-body');
   recsEl.innerHTML='<div class="home-loading">La IA está analizando tu biblioteca…</div>';
-  cycleEl.innerHTML='<div class="home-loading">Preparando ciclo semanal…</div>';
 
   const sample = buildRepresentativeSample();
+  const recent = buildRecentlyWatched();
+  const history = getRecHistory();
   const today = new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 
   const ratedFilms = FILMS.filter(f=>f.rating!=null);
@@ -5488,9 +5504,10 @@ PERFIL DEL USUARIO:
 - Directores más vistos: ${topDirs}
 - Hoy: ${today}
 
+${recent?`LO ÚLTIMO QUE HA VISTO (lo más reciente primero — las recomendaciones de HOY deben dialogar sobre todo con estas películas: continuar una vena, un director, un país, un tono o una época que haya estado viendo últimamente):\n${recent}\n`:''}
 MUESTRA REPRESENTATIVA (200 películas con sus notas):
 ${sample}
-
+${history.length?`\nYA RECOMENDADAS ANTES (NO vuelvas a recomendar ninguna de estas; busca títulos distintos):\n${history.join(', ')}\n`:''}
 INSTRUCCIONES:
 Responde ÚNICAMENTE con un JSON válido, sin texto antes ni después, sin backticks. Estructura exacta:
 {
@@ -5500,30 +5517,19 @@ Responde ÚNICAMENTE con un JSON válido, sin texto antes ni después, sin backt
       "year": 1985,
       "director": "Nombre del Director",
       "country": "País",
-      "why": "Razón MUY específica y personal: menciona películas concretas que ya vio y que justifiquen esta recomendación (máx 130 caracteres)",
+      "why": "Razón MUY específica y personal: conecta con lo que ha visto ÚLTIMAMENTE cuando sea posible, mencionando títulos concretos (máx 130 caracteres)",
       "desc": "Sinopsis breve y atractiva de la película, qué la hace especial, por qué vale la pena (máx 180 caracteres)",
       "tags": ["género", "país o movimiento", "época"]
     }
-  ],
-  "cycle": {
-    "theme": "Título evocador del ciclo semanal — conecta 3 películas por temática, director, movimiento o país (ej: 'Tres formas de mirar el tiempo: Tarkovsky, Tarr y Akerman')",
-    "films": [
-      {
-        "title": "Título original",
-        "year": 1999,
-        "director": "Director",
-        "why": "Por qué esta película encaja en el ciclo temático (máx 100 caracteres)"
-      }
-    ]
-  }
+  ]
 }
 
 REGLAS CRÍTICAS:
 - "recs": exactamente 5 películas que el usuario NO ha visto (verificar contra la lista)
-- "cycle.films": exactamente 3 películas que el usuario NO ha visto
+- Las recomendaciones deben relacionarse ante todo con lo último que vio; si no hay historial reciente, usa su gusto general
+- No repitas ninguna de las películas ya recomendadas antes
 - Las razones en "why" deben mencionar títulos específicos de su lista cuando sea posible
-- Prioriza películas menos conocidas pero de alta calidad que se alineen con su gusto
-- El ciclo debe tener un hilo conductor claro e interesante`;
+- Prioriza películas menos conocidas pero de alta calidad que se alineen con su gusto`;
 
   console.log('[BibliotecaPersonal] Llamando a API de Anthropic...');
   recsEl.innerHTML='<div class="home-loading">Conectando con IA… <span style="font-size:10px;color:var(--text3);">(puede tardar ~10s)</span></div>';
@@ -5549,20 +5555,19 @@ REGLAS CRÍTICAS:
     const raw = (data.content||[]).map(b=>b.text||'').join('').trim();
     const cleaned = raw.replace(/^```json\s*/,'').replace(/^```\s*/,'').replace(/\s*```$/,'').trim();
     const parsed = JSON.parse(cleaned);
-    if(!parsed.recs||!parsed.cycle) throw new Error('Estructura inválida');
+    if(!parsed.recs) throw new Error('Estructura inválida');
     console.log('[BibliotecaPersonal] Recomendaciones IA generadas:', parsed.recs.map(r=>r.title));
-    idbSetSync(cacheKey, {recs:parsed.recs, cycle:parsed.cycle, aiGenerated:true});
+    idbSetSync(cacheKey, {recs:parsed.recs, aiGenerated:true});
+    pushRecHistory(parsed.recs.map(r=>r.title));
     renderHomeRecs(parsed.recs, true);
-    renderHomeCycle(parsed.cycle);
   } catch(e) {
     console.warn('[BibliotecaPersonal] API falló, usando recomendaciones locales. Error:', e.message);
     recsEl.innerHTML=`<div style="font-size:11px;color:var(--red);padding:8px 0;">⚠ IA no disponible: ${esc(e.message.slice(0,120))}<br><span style="color:var(--text3);">Usando recomendaciones curadas como fallback.</span></div>`;
     await new Promise(r=>setTimeout(r,1500));
     const recs = generateLocalRecs();
-    const cycle = generateLocalCycle();
-    idbSetSync(cacheKey, {recs, cycle, aiGenerated:false});
+    idbSetSync(cacheKey, {recs, aiGenerated:false});
+    pushRecHistory(recs.map(r=>r.title));
     renderHomeRecs(recs, false);
-    renderHomeCycle(cycle);
   }
 }
 
@@ -5672,8 +5677,11 @@ function generateLocalRecs(){
     Object.entries(countryCount).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k])=>k)
   );
 
-  // Score each candidate
-  const candidates = REC_DB.filter(r=>!seenTitles.has(r.title.toLowerCase().trim()));
+  // Score each candidate (sin vistas ni ya recomendadas antes)
+  const recHist = new Set(getRecHistory().map(t=>(t||'').toLowerCase().trim()));
+  let candidates = REC_DB.filter(r=>!seenTitles.has(r.title.toLowerCase().trim()) && !recHist.has(r.title.toLowerCase().trim()));
+  // Si el historial ya agotó el REC_DB, permitir repetir (pero sin las vistas)
+  if(candidates.length<5) candidates = REC_DB.filter(r=>!seenTitles.has(r.title.toLowerCase().trim()));
 
   // Shuffle for variety
   for(let i=candidates.length-1;i>0;i--){
@@ -8549,7 +8557,7 @@ function ecRenderYear(){
    estado de la biblioteca. Lectura pública, escritura solo del dueño.
    Inerte si supabase-config.js tiene placeholders.
    ══════════════════════════════════════════════════════════════════════════ */
-var EC_SYNC_KEYS = ['cl_films','cl_dels','cl_rankorder','cl_rankorder_pers','cl_blog','cl_col_wish','cl_watchlist','cl_lists','cl_eval_schema','cl_personal_reset','cl_oscars2027','cl_top100_notes','cl_diary','cl_goals'];
+var EC_SYNC_KEYS = ['cl_films','cl_dels','cl_rankorder','cl_rankorder_pers','cl_blog','cl_col_wish','cl_watchlist','cl_lists','cl_eval_schema','cl_personal_reset','cl_oscars2027','cl_top100_notes','cl_diary','cl_goals','cl_rec_history'];
 var ecSB = null, ecOwnerEmail = null, ecPushTimer = null, ecLastServerAt = null;
 
 function ecConfigured(){
@@ -9010,10 +9018,11 @@ function renderTop100Films(){
 }
 
 let cmpvSort = 'move_up';
-let cmpvYear = 0, cmpvDir = '', cmpvCountry = '';
+let cmpvYear = 0, cmpvDir = '', cmpvCountry = '', cmpvSearch = '';
+function setCmpvSearch(v){ cmpvSearch=(v||'').toLowerCase().trim(); renderComparativa(); const i=document.getElementById('cmpv-search'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } }
 function setCmpvSort(v){ cmpvSort=v; renderComparativa(); }
 function setCmpvFilter(k,v){ if(k==='year')cmpvYear=parseInt(v)||0; else if(k==='dir')cmpvDir=v; else if(k==='country')cmpvCountry=v; renderComparativa(); }
-function clearCmpvFilters(){ cmpvYear=0; cmpvDir=''; cmpvCountry=''; renderComparativa(); }
+function clearCmpvFilters(){ cmpvYear=0; cmpvDir=''; cmpvCountry=''; cmpvSearch=''; renderComparativa(); }
 function cmpvDangerZone(){
   return `<div class="cmpv-danger">
     <h4>⚠ Reiniciar mis puntajes subjetivos</h4>
@@ -9041,18 +9050,20 @@ function renderComparativa(){
   let view=rows.filter(r=>
     (!cmpvYear || (r.f.year||0)===cmpvYear) &&
     (!cmpvDir || r.f.director===cmpvDir) &&
-    (!cmpvCountry || r.f.country===cmpvCountry));
+    (!cmpvCountry || r.f.country===cmpvCountry) &&
+    (!cmpvSearch || ((r.f.title||'').toLowerCase().includes(cmpvSearch) || (r.f.director||'').toLowerCase().includes(cmpvSearch))));
   if(cmpvSort==='move_up')      view.sort((a,b)=>b.delta-a.delta);
   else if(cmpvSort==='move_down') view.sort((a,b)=>a.delta-b.delta);
   else if(cmpvSort==='abs')     view.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
   else if(cmpvSort==='obj')     view.sort((a,b)=>a.op-b.op);
   else if(cmpvSort==='pers')    view.sort((a,b)=>a.pp-b.pp);
-  const hasCmpvFilter=cmpvYear||cmpvDir||cmpvCountry;
+  const hasCmpvFilter=cmpvYear||cmpvDir||cmpvCountry||cmpvSearch;
   const head = `<div class="cmpv-head">
     <div class="cmpv-title">Objetivo vs. Subjetivo</div>
     <div class="cmpv-intro">Cuánto sube o baja cada película entre tu ranking <strong>objetivo</strong> (nota técnica) y tu ranking <strong>subjetivo</strong> (Gusto Personal). Un <span style="color:#7ddf9b">▲ verde</span> = la disfrutás más de lo que indica su nota objetiva; un <span style="color:#f0897f">▼ rojo</span> = la disfrutás menos de lo que "debería".</div>
   </div>
   <div class="cmpv-controls">
+    <input type="text" id="cmpv-search" placeholder="Buscar película o director…" value="${esc(cmpvSearch)}" oninput="setCmpvSearch(this.value)" style="min-width:200px;">
     <select onchange="setCmpvSort(this.value)">
       <option value="move_up"${cmpvSort==='move_up'?' selected':''}>Las que más suben (subjetivo)</option>
       <option value="move_down"${cmpvSort==='move_down'?' selected':''}>Las que más bajan (subjetivo)</option>
@@ -9816,21 +9827,60 @@ function sagaNorm(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[̀
 async function sagaFindMissing(idx){
   const name=colNames[idx]; if(name==null) return;
   const box=document.getElementById('col-miss-'+idx); if(!box) return;
-  box.innerHTML='<div class="col-miss-note">Buscando la colección en TMDB…</div>';
+  box.innerHTML='<div class="col-miss-note">Buscando en TMDB (películas y series)…</div>';
+  const have={}; FILMS.forEach(f=>{ have[sagaNorm(f.title)]=1; });
+  const qn=sagaNorm(name);
   try{
-    const sres=await fetch(`https://api.themoviedb.org/3/search/collection?api_key=${TMDB_KEY}&query=${encodeURIComponent(name)}&language=es`).then(r=>r.json());
+    // Buscar en paralelo: colección de películas + series
+    const [sres, tvres] = await Promise.all([
+      fetch(`https://api.themoviedb.org/3/search/collection?api_key=${TMDB_KEY}&query=${encodeURIComponent(name)}&language=es`).then(r=>r.json()).catch(()=>({})),
+      fetch(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_KEY}&query=${encodeURIComponent(name)}&language=es`).then(r=>r.json()).catch(()=>({}))
+    ]);
+
+    // ── Películas (colección) ──
+    let movieHtml='';
     const col=(sres.results||[])[0];
-    if(!col){ box.innerHTML='<div class="col-miss-note">TMDB no tiene una colección con ese nombre. Funciona con franquicias reales (Star Wars, El Padrino, Toy Story, El Señor de los Anillos…).</div>'; return; }
-    const det=await fetch(`https://api.themoviedb.org/3/collection/${col.id}?api_key=${TMDB_KEY}&language=es`).then(r=>r.json());
-    const parts=(det.parts||[]).slice().sort((a,b)=>(a.release_date||'').localeCompare(b.release_date||''));
-    const have={}; FILMS.forEach(f=>{ have[sagaNorm(f.title)]=1; });
-    const missing=parts.filter(pt=>!have[sagaNorm(pt.title)]);
-    if(!parts.length){ box.innerHTML='<div class="col-miss-note">La colección existe pero TMDB no listó sus películas.</div>'; return; }
-    if(!missing.length){ box.innerHTML=`<div class="col-miss-done">✓ Colección completa: tenés las ${parts.length} de «${esc(det.name||name)}».</div>`; return; }
-    box.innerHTML=`<div class="col-miss-h">Te faltan ${missing.length} de ${parts.length} · «${esc(det.name||name)}»</div><div class="col-miss-grid">`+
-      missing.map(pt=>{ const yr=pt.release_date?pt.release_date.slice(0,4):''; const ps=pt.poster_path?`https://image.tmdb.org/t/p/w342${pt.poster_path}`:null;
-        return `<div class="col-film"><div class="col-film-poster" onclick="window.open('https://www.themoviedb.org/movie/${pt.id}','_blank')">${ps?`<img src="${ps}" loading="lazy" onerror="this.style.display='none'">`:`<span class="col-film-noimg">${esc(pt.title||'')}</span>`}</div><div class="col-film-t">${esc(pt.title||'')}</div><div class="col-film-y">${yr}</div><button class="desc-addwl" onclick="descAddWl(this,${JSON.stringify(pt.title||'').replace(/"/g,'&quot;')},'${yr}','${ps?('https://image.tmdb.org/t/p/w500'+pt.poster_path):''}')">+ Watchlist</button></div>`;
-      }).join('')+'</div>';
+    if(col){
+      const det=await fetch(`https://api.themoviedb.org/3/collection/${col.id}?api_key=${TMDB_KEY}&language=es`).then(r=>r.json()).catch(()=>({}));
+      const parts=(det.parts||[]).slice().sort((a,b)=>(a.release_date||'').localeCompare(b.release_date||''));
+      const missing=parts.filter(pt=>!have[sagaNorm(pt.title)]);
+      if(parts.length){
+        if(!missing.length){
+          movieHtml=`<div class="col-miss-done">✓ Películas completas: tenés las ${parts.length} de «${esc(det.name||name)}».</div>`;
+        }else{
+          movieHtml=`<div class="col-miss-h">Películas · te faltan ${missing.length} de ${parts.length}</div><div class="col-miss-grid">`+
+            missing.map(pt=>{ const yr=pt.release_date?pt.release_date.slice(0,4):''; const ps=pt.poster_path?`https://image.tmdb.org/t/p/w342${pt.poster_path}`:null;
+              return `<div class="col-film"><div class="col-film-poster" onclick="window.open('https://www.themoviedb.org/movie/${pt.id}','_blank')">${ps?`<img src="${ps}" loading="lazy" onerror="this.style.display='none'">`:`<span class="col-film-noimg">${esc(pt.title||'')}</span>`}</div><div class="col-film-t">${esc(pt.title||'')}</div><div class="col-film-y">${yr}</div><button class="desc-addwl" onclick="descAddWl(this,${JSON.stringify(pt.title||'').replace(/"/g,'&quot;')},'${yr}','${ps?('https://image.tmdb.org/t/p/w500'+pt.poster_path):''}')">+ Watchlist</button></div>`;
+            }).join('')+'</div>';
+        }
+      }
+    }
+
+    // ── Series ──
+    // Nos quedamos con las series cuyo nombre se relaciona con la saga (evita ruido) y que no tengamos ya
+    const qtok=qn.split(' ').filter(Boolean);
+    const tvAll=(tvres.results||[]).filter(tv=>{
+      const n=sagaNorm(tv.name||tv.original_name||'');
+      if(!n) return false;
+      // relacionada si el nombre contiene la query, o comparte la mayoría de las palabras
+      if(n.includes(qn)||qn.includes(n)) return true;
+      const hits=qtok.filter(t=>t.length>2 && n.includes(t)).length;
+      return qtok.length && hits>=Math.ceil(qtok.length/2);
+    });
+    const tvMissing=tvAll.filter(tv=>!have[sagaNorm(tv.name||tv.original_name||'')]).slice(0,12);
+    let tvHtml='';
+    if(tvMissing.length){
+      tvHtml=`<div class="col-miss-h">Series relacionadas en TMDB · ${tvMissing.length}</div><div class="col-miss-grid">`+
+        tvMissing.map(tv=>{ const nm=tv.name||tv.original_name||''; const yr=tv.first_air_date?tv.first_air_date.slice(0,4):''; const ps=tv.poster_path?`https://image.tmdb.org/t/p/w342${tv.poster_path}`:null;
+          return `<div class="col-film"><div class="col-film-poster" onclick="window.open('https://www.themoviedb.org/tv/${tv.id}','_blank')">${ps?`<img src="${ps}" loading="lazy" onerror="this.style.display='none'">`:`<span class="col-film-noimg">${esc(nm)}</span>`}</div><div class="col-film-t">${esc(nm)}</div><div class="col-film-y">${yr?yr+' · serie':'serie'}</div><button class="desc-addwl" onclick="descAddWl(this,${JSON.stringify(nm).replace(/"/g,'&quot;')},'${yr}','${ps?('https://image.tmdb.org/t/p/w500'+tv.poster_path):''}')">+ Watchlist</button></div>`;
+        }).join('')+'</div>';
+    }
+
+    if(!movieHtml && !tvHtml){
+      box.innerHTML='<div class="col-miss-note">TMDB no encontró ni colección de películas ni series con ese nombre. Para franquicias de cine funciona con el nombre oficial (Star Wars, El Padrino, El Señor de los Anillos…); para series, probá con el título tal como aparece en TMDB.</div>';
+      return;
+    }
+    box.innerHTML=movieHtml+tvHtml;
   }catch(e){ box.innerHTML='<div class="col-miss-note">Error consultando TMDB. Probá de nuevo.</div>'; }
 }
 function renderColecciones(){
@@ -9867,7 +9917,7 @@ function renderColeccionesList(){
       <div class="col-strip">`+
       films.map(f=>`<div class="col-film" onclick="openDetail(${f.id})"><div class="col-film-poster">${f.rating!=null?`<span class="col-film-rt">${fmtR(f.rating)}</span>`:''}${f.poster?`<img src="${esc(f.poster)}" loading="lazy" onerror="this.style.display='none'">`:`<span class="col-film-noimg">${esc(f.title)}</span>`}</div><div class="col-film-t">${esc(f.title)}</div><div class="col-film-y">${f.year||''}</div></div>`).join('')+
       `</div>
-      <button class="col-miss-btn" onclick="sagaFindMissing(${idx})">🔎 ¿Faltan películas? Buscar la colección en TMDB</button>
+      <button class="col-miss-btn" onclick="sagaFindMissing(${idx})">🔎 ¿Faltan títulos? Buscar películas y series en TMDB</button>
       <div class="col-miss" id="col-miss-${idx}"></div>
     </div>`;
   });
