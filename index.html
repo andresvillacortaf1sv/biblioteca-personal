@@ -822,10 +822,22 @@ header{position:sticky;top:0;z-index:100;background:rgba(11,11,14,.97);backdrop-
 .t100-row-score{font-family:'Fraunces',serif;font-size:22px;color:var(--gold2);text-align:right;}
 .t100-foot{padding:22px 28px;border-top:2px solid var(--text);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
 .t100-foot span{color:var(--text3);}
+/* Fotos de directores */
+.t100-ph{position:relative;border-radius:50%;overflow:hidden;background:var(--bg3);display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid var(--border2);}
+.t100-ph-ini{font-family:'Fraunces',serif;font-weight:500;color:var(--text3);line-height:1;letter-spacing:.02em;}
+.t100-ph-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.t100-pod-phwrap{position:relative;display:inline-block;margin-bottom:16px;}
+.t100-pod-ph{width:88px;height:88px;}
+.t100-pod-ph .t100-ph-ini{font-size:32px;}
+.t100-ph-edit{position:absolute;right:-3px;bottom:3px;width:26px;height:26px;border-radius:50%;background:var(--bg);border:1px solid var(--border2);color:var(--text2);font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s;}
+.t100-ph-edit:hover{color:var(--gold2);border-color:var(--gold2);}
+.t100-row-ph{width:46px;height:46px;}
+.t100-row-ph .t100-ph-ini{font-size:17px;}
+.t100-row{grid-template-columns:46px 46px 1fr 150px 90px 56px;}
 @media(max-width:720px){
   .t100-podium{grid-template-columns:1fr;}
   .t100-pod{border-right:none;border-bottom:1px solid var(--border2);}
-  .t100-row{grid-template-columns:40px 1fr 56px;gap:12px;}
+  .t100-row{grid-template-columns:36px 40px 1fr 56px;gap:12px;}
   .t100-row .t100-barwrap,.t100-row .t100-row-ixlbl{display:none;}
 }
 /* ===== FILMOGRAFÍAS — EDITORIAL (mockup) ===== */
@@ -2801,11 +2813,28 @@ html,body{max-width:100%;}
 .obj-add input[type=text],.obj-add input[type=number],.obj-add select{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;color:var(--text);padding:8px 11px;font-size:12.5px;font-family:inherit;outline:none;}
 .obj-add input:focus,.obj-add select:focus{border-color:var(--gold2);}
 .obj-add .go{background:var(--gold);color:#0b0b0e;border:none;border-radius:7px;padding:9px 18px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;}
-.obj-list{max-width:760px;margin:0 auto;padding:22px 28px 70px;}
-.obj-card{background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:16px 18px;margin-bottom:12px;}
-.obj-card.done{border-color:rgba(240,192,80,.4);}
+.obj-list{max-width:820px;margin:0 auto;padding:22px 28px 70px;}
+/* Panel resumen del año */
+.obj-summary{max-width:820px;margin:20px auto 0;padding:0 28px;display:flex;align-items:center;gap:26px;flex-wrap:wrap;}
+.obj-summary-ring{flex-shrink:0;}
+.obj-summary-stats{display:flex;gap:12px;flex:1;min-width:240px;flex-wrap:wrap;}
+.obj-stat{flex:1;min-width:92px;background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:16px 14px;text-align:center;}
+.obj-stat-n{font-family:'Fraunces',serif;font-size:30px;font-weight:400;color:var(--gold2);line-height:1;}
+.obj-stat.done-stat .obj-stat-n{color:#4fc877;}
+.obj-stat-l{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);margin-top:7px;}
+/* Anillo de progreso */
+.obj-ring circle{transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1);}
+.obj-ring-txt{font-family:'Fraunces',serif;fill:var(--text);font-weight:500;}
+.obj-ring-txt.done{fill:#4fc877;}
+.obj-card{background:var(--bg2);border:1px solid var(--border);border-radius:13px;padding:16px 18px;margin-bottom:12px;display:flex;align-items:center;gap:16px;transition:border-color .2s,box-shadow .2s;}
+.obj-card:hover{border-color:var(--border2);}
+.obj-card.done{border-color:rgba(79,200,119,.45);background:linear-gradient(180deg,rgba(79,200,119,.06),transparent);}
+.obj-ringwrap{flex-shrink:0;}
+.obj-card-main{flex:1;min-width:0;}
 .obj-card-h{display:flex;align-items:center;gap:10px;margin-bottom:4px;}
 .obj-card-t{font-size:14.5px;font-weight:500;flex:1;}
+.obj-left{font-size:11px;color:var(--text3);white-space:nowrap;}
+.obj-donelbl{font-size:11px;color:#4fc877;font-weight:600;white-space:nowrap;letter-spacing:.03em;}
 .obj-metric{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);}
 .obj-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:2px 4px;}
 .obj-del:hover{color:#f0897f;}
@@ -5064,6 +5093,7 @@ function setT100Mode(mode){
   });
   const body=document.getElementById('top100-body');
   if(body) body.innerHTML=buildTop100Body();
+  autoLoadDirPhotos(top100Sorted());
 }
 
 const T100_MODES={
@@ -5109,6 +5139,7 @@ function buildTop100Body(){
         <span class="t100-pod-num">${i+1}</span>
         <div><div class="t100-pod-score">${t100Score(d)}</div><div class="t100-pod-scorelbl t100-lbl">${lbl}</div></div>
       </div>
+      <div class="t100-pod-phwrap">${dirPhotoImg(d.name,'t100-pod-ph','t100pod-ph-'+i)}<div class="t100-ph-edit" title="Cambiar foto" data-name="${esc(d.name)}" data-elid="t100pod-ph-${i}" onclick="event.stopPropagation();uploadDirPhoto(this)">✎</div></div>
       <h3 class="t100-pod-name">${esc(d.name)}</h3>
       <div class="t100-pod-meta t100-lbl">${d.n} vistas · media ${d.avg.toFixed(2)}</div>
       <div class="t100-pod-cumbre">
@@ -5119,6 +5150,7 @@ function buildTop100Body(){
   const list=rows.map((d,i)=>`
     <div class="t100-row" onclick="goToFilmogDir('${jesc(d.name)}')">
       <span class="t100-row-num">${String(i+4).padStart(2,'0')}</span>
+      ${dirPhotoImg(d.name,'t100-row-ph')}
       <div>
         <div class="t100-row-name">${esc(d.name)}</div>
         <div class="t100-row-cumbre t100-lbl">Cumbre · ${cumbreStr(d.best)}</div>
@@ -5157,6 +5189,7 @@ function renderTop100Content() {
       </div>
     </div>
     <div id="top100-body">${buildTop100Body()}</div>`;
+  autoLoadDirPhotos(top100Sorted());
 }
 
 // Abrir la filmografía de un director desde Top 100
@@ -5196,6 +5229,8 @@ async function loadDirPhoto(name, elId) {
 async function autoLoadDirPhotos(dirs) {
   for(let i=0; i<dirs.length; i++){
     const d = dirs[i];
+    // No pisar fotos subidas/guardadas manualmente
+    if(dirPhotoCache['__manual__'+d.name] || idbGetSync('dirphoto_'+d.name, null)) continue;
     if(dirPhotoCache[d.name] || dirPhotoAttempted.has(d.name)) continue;
     dirPhotoAttempted.add(d.name);
     try {
@@ -5254,6 +5289,18 @@ function getDirPhotoSrc(name, fallback) {
   if(stored){ dirPhotoCache['__manual__'+name]=stored; return stored; }
   if(dirPhotoCache[name]) return `https://image.tmdb.org/t/p/w185${dirPhotoCache[name]}`;
   return fallback;
+}
+// Iniciales de respaldo cuando aún no hay foto
+function dirInitials(name){ return (name||'').split(/\s+/).map(w=>w[0]).filter(Boolean).slice(0,2).join('').toUpperCase(); }
+// Avatar del director: foto (manual o TMDB cacheada) o iniciales; data-name permite que autoLoadDirPhotos lo rellene desde TMDB
+function dirPhotoImg(name, cls, id){
+  const stored = getDirPhotoSrc(name, null);
+  const ini = esc(dirInitials(name));
+  const idAttr = id ? ` id="${id}"` : '';
+  const img = stored
+    ? `<img${idAttr} class="t100-ph-img" data-name="${esc(name)}" src="${esc(stored)}" loading="lazy" onerror="this.style.display='none'">`
+    : `<img${idAttr} class="t100-ph-img" data-name="${esc(name)}" loading="lazy" style="display:none" onload="this.style.display='block'" onerror="this.style.display='none'">`;
+  return `<div class="t100-ph ${cls}"><span class="t100-ph-ini">${ini}</span>${img}</div>`;
 }
 
 function togglePhysicalFields() {
@@ -9649,6 +9696,21 @@ function goalProgress(g){
 }
 let objYear=new Date().getFullYear();
 function setObjYear(y){ objYear=parseInt(y)||new Date().getFullYear(); renderObjetivos(); }
+// Anillo de progreso SVG (pct 0-100)
+function objRing(pct, size, done){
+  pct=Math.min(100,Math.max(0,pct));
+  const sw = size>=90?8:6;
+  const r=(size-sw)/2;
+  const c=2*Math.PI*r;
+  const off=c*(1-pct/100);
+  const col=done?'#4fc877':'var(--gold2)';
+  const fs=Math.round(size*0.24);
+  return `<svg class="obj-ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+    <circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--bg3)" stroke-width="${sw}"></circle>
+    <circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 ${size/2} ${size/2})"></circle>
+    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" class="obj-ring-txt${done?' done':''}" style="font-size:${fs}px">${done?'✓':pct+'%'}</text>
+  </svg>`;
+}
 function renderObjetivos(){
   const wrap=document.getElementById('objetivos-wrap'); if(!wrap) return;
   const goals=ecGoals();
@@ -9673,22 +9735,44 @@ function renderObjetivos(){
     wrap.innerHTML=html+`<div class="obj-empty">Sin objetivos para ${objYear}.<br>Escribí uno arriba: por ejemplo «Ver 100 películas» con seguimiento «Películas vistas».</div>`;
     return;
   }
-  html+='<div class="obj-list">';
-  mine.forEach(g=>{
+  // Calcular progreso de cada meta
+  const rows=mine.map(g=>{
     const cur=goalProgress(g);
     const tgt=g.target||0;
     const pct=tgt?Math.min(100,Math.round(cur/tgt*100)):(cur>0?100:0);
-    const done=tgt?cur>=tgt:(g.current>0);
+    const done=tgt?cur>=tgt:((g.current||0)>0);
+    return {g,cur,tgt,pct,done};
+  });
+  // Panel resumen del año
+  const completed=rows.filter(r=>r.done).length;
+  const inProgress=rows.length-completed;
+  const overall=rows.length?Math.round(rows.reduce((s,r)=>s+r.pct,0)/rows.length):0;
+  const allDone=rows.length>0 && completed===rows.length;
+  html+=`<div class="obj-summary">
+    <div class="obj-summary-ring">${objRing(overall,120,allDone)}</div>
+    <div class="obj-summary-stats">
+      <div class="obj-stat"><div class="obj-stat-n">${rows.length}</div><div class="obj-stat-l">Objetivos</div></div>
+      <div class="obj-stat done-stat"><div class="obj-stat-n">${completed}</div><div class="obj-stat-l">Completados</div></div>
+      <div class="obj-stat"><div class="obj-stat-n">${inProgress}</div><div class="obj-stat-l">En progreso</div></div>
+    </div>
+  </div>`;
+  html+='<div class="obj-list">';
+  rows.forEach(({g,cur,tgt,pct,done})=>{
     html+=`<div class="obj-card${done?' done':''}">
-      <div class="obj-card-h">
-        <span class="obj-card-t">${esc(g.text)}</span>
-        <span class="obj-metric">${g.metric==='manual'?'Manual':GOAL_METRICS[g.metric].split(' (')[0]}</span>
-        <button class="obj-del" title="Eliminar" onclick="objDel('${g.id}')">✕</button>
-      </div>
-      <div class="obj-prog">
-        ${tgt?`<div class="obj-bar"><div class="obj-bar-fill${done?' full':''}" style="width:${pct}%"></div></div>`:''}
-        <span class="obj-count"><b>${cur}</b>${tgt?' / '+tgt:''}${done?' ✓':''}</span>
-        ${g.metric==='manual'?`<span class="obj-pm"><button onclick="objBump('${g.id}',-1)">−</button><button onclick="objBump('${g.id}',1)">+</button></span>`:''}
+      <div class="obj-ringwrap">${objRing(pct,66,done)}</div>
+      <div class="obj-card-main">
+        <div class="obj-card-h">
+          <span class="obj-card-t">${esc(g.text)}</span>
+          <span class="obj-metric">${g.metric==='manual'?'Manual':GOAL_METRICS[g.metric].split(' (')[0]}</span>
+          <button class="obj-del" title="Eliminar" onclick="objDel('${g.id}')">✕</button>
+        </div>
+        <div class="obj-prog">
+          ${tgt?`<div class="obj-bar"><div class="obj-bar-fill${done?' full':''}" style="width:${pct}%"></div></div>`:''}
+          <span class="obj-count"><b>${cur}</b>${tgt?' / '+tgt:''}</span>
+          ${tgt&&!done?`<span class="obj-left">faltan ${tgt-cur}</span>`:''}
+          ${done?`<span class="obj-donelbl">¡Completado!</span>`:''}
+          ${g.metric==='manual'?`<span class="obj-pm"><button onclick="objBump('${g.id}',-1)">−</button><button onclick="objBump('${g.id}',1)">+</button></span>`:''}
+        </div>
       </div>
     </div>`;
   });
