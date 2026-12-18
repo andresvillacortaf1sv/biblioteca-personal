@@ -2323,7 +2323,10 @@ html,body{max-width:100%;}
 /* ============================================================
    CUADERNO — diario/ensayo (sección íntima de reseña)
    ============================================================ */
-.nav-cuaderno{color:var(--gold2)!important;}
+.cuaderno-btn{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--gold2);color:var(--gold2);
+  border-radius:7px;padding:7px 14px;font-size:12.5px;font-weight:500;font-family:'Fraunces',serif;letter-spacing:.02em;cursor:pointer;transition:.15s;white-space:nowrap;}
+.cuaderno-btn:hover{background:var(--gold);color:#0b0b0e;border-color:var(--gold);}
+@media(max-width:640px){ .cuaderno-btn{padding:7px 10px;font-size:11.5px;} }
 #view-cuaderno{
   --cu-ink:#15120d; --cu-ink2:#1d1913; --cu-ink3:#272118;
   --cu-paper:#ece3d4; --cu-paper2:#b7ab97; --cu-paper3:#8a7f6d;
@@ -2411,6 +2414,39 @@ html,body{max-width:100%;}
 .cu-refcard .tag.lib{color:var(--cu-gold);border-color:rgba(201,162,78,.4);}
 .cu-sign{margin-top:52px;text-align:center;font-family:var(--cu-serif);font-style:italic;color:var(--cu-paper3);font-size:16px;}
 @media(max-width:620px){ #view-cuaderno{margin:-16px -12px 0;} .cu-entry{grid-template-columns:92px 1fr;gap:16px;} .cu-entry .act{display:none;} }
+/* Editor */
+.cu-ed{max-width:var(--cu-measure);margin:0 auto;padding:30px 22px 140px;}
+.cu-ed-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;}
+.cu-ed-top .ttl{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--cu-paper3);}
+.cu-ed-actions{display:flex;gap:10px;}
+.cu-ed-actions button{font-family:var(--cu-serif);font-size:14px;border-radius:8px;padding:9px 18px;cursor:pointer;border:1px solid var(--cu-line);transition:.15s;}
+.cu-ed-cancel{background:transparent;color:var(--cu-paper2);}
+.cu-ed-cancel:hover{color:var(--cu-paper);border-color:var(--cu-paper3);}
+.cu-ed-save{background:var(--cu-gold);color:#201a0e;border-color:var(--cu-gold);font-weight:600;}
+.cu-ed-save:hover{filter:brightness(1.06);}
+.cu-fld{margin-bottom:16px;}
+.cu-fld label{display:block;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--cu-paper3);margin-bottom:8px;font-family:ui-sans-serif,system-ui,sans-serif;}
+.cu-fld input, .cu-fld textarea{width:100%;box-sizing:border-box;background:var(--cu-ink2);border:1px solid var(--cu-line);border-radius:9px;color:var(--cu-paper);
+  font-family:var(--cu-serif);font-size:16px;padding:11px 13px;outline:none;transition:.15s;}
+.cu-fld input:focus, .cu-fld textarea:focus{border-color:var(--cu-gold);}
+.cu-fld input.big{font-size:26px;font-weight:500;}
+.cu-fld input.sub{font-style:italic;font-size:17px;color:var(--cu-paper2);}
+.cu-fld-row{display:flex;gap:12px;flex-wrap:wrap;}
+.cu-fld-row .cu-fld{flex:1;min-width:150px;}
+.cu-hint{font-size:11px;color:var(--cu-paper3);margin-top:6px;font-family:ui-sans-serif,system-ui,sans-serif;}
+/* barra de herramientas */
+.cu-toolbar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:3px;background:var(--cu-ink2);border:1px solid var(--cu-line);
+  border-radius:12px;padding:6px;margin:0 0 14px;box-shadow:0 10px 26px rgba(0,0,0,.35);}
+.cu-tb{font-family:ui-sans-serif,system-ui,sans-serif;font-size:13px;color:var(--cu-paper2);background:none;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;}
+.cu-tb:hover{background:var(--cu-ink3);color:var(--cu-paper);}
+.cu-tb.accent{color:var(--cu-gold-soft);}
+.cu-tb b{font-family:var(--cu-serif);font-size:15px;}
+.cu-tb i{font-family:var(--cu-serif);font-size:15px;}
+.cu-tb-sep{width:1px;background:var(--cu-line);margin:4px 3px;}
+.cu-editable{min-height:320px;outline:none;}
+.cu-editable:empty:before{content:attr(data-ph);color:var(--cu-paper3);font-style:italic;}
+.cu-editable:focus{outline:none;}
+.cu-editable p{margin:0 0 1.2em;}
 </style>
 
 </head>
@@ -2425,6 +2461,7 @@ html,body{max-width:100%;}
       <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
       <input id="search" type="text" placeholder="Buscar título, director..." oninput="applyFilters()">
     </div>
+    <button class="cuaderno-btn" onclick="switchView('cuaderno')" title="Tu Cuaderno: reseñas y ensayos">✒ Cuaderno</button>
     <button class="add-btn" onclick="openForm(null)">+ Agregar</button>
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Cambiar tema">🌙</button>
     <button onclick="openBackupModal()" title="Exportar / Importar datos" style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:7px 11px;font-size:13px;color:var(--text2);transition:.15s;flex-shrink:0;" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--text2)'">⬆⬇</button>
@@ -2441,7 +2478,6 @@ html,body{max-width:100%;}
       <button class="nav-btn" onclick="switchView('objetivos',this)">Objetivos</button>
       <button class="nav-btn" onclick="switchView('descubrir',this)">Descubrir</button>
       <button class="nav-btn" onclick="switchView('lists',this)">Listas</button>
-      <button class="nav-btn nav-cuaderno" onclick="switchView('cuaderno',this)">✒ Cuaderno</button>
       <button class="nav-btn" onclick="switchView('diario',this)">Re-vistas</button>
       <button class="nav-btn" onclick="switchView('colecciones',this)">Colecciones</button>
       <button class="nav-btn" onclick="switchView('filmog',this)">Filmografías</button>
@@ -10286,9 +10322,120 @@ function cuadernoDelete(id){
   renderCuaderno();
   if(typeof showToast==='function') showToast('Entrada borrada');
 }
-// Fase 2: editor visual. Por ahora, aviso.
-function cuadernoNew(){ if(typeof showToast==='function') showToast('El editor de entradas llega en la próxima fase ✍'); }
-function cuadernoEdit(id){ cuadernoNew(); }
+// ── Editor visual (Fase 2) ───────────────────────────────────────────────
+let cuadernoEditId=null;
+function cuadernoNew(){ openEssayEditor(null); }
+function cuadernoEdit(id){ openEssayEditor(id); }
+
+function cuTodayISO(){ const d=new Date(); const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
+
+function openEssayEditor(id){
+  const wrap=document.getElementById('cuaderno-wrap'); if(!wrap) return;
+  const e = id ? ecEssays().find(x=>String(x.id)===String(id)) : null;
+  cuadernoEditId = e ? e.id : null;
+  const v = {
+    kicker: e?.kicker||'Ensayo',
+    title: e?.title||'',
+    subtitle: e?.subtitle||'',
+    date: e?.date || e?.createdAt || cuTodayISO(),
+    tags: (e?.tags||[]).join(', '),
+    heroSrc: e?.hero?.src||'',
+    heroCap: e?.hero?.caption||'',
+    body: e?.bodyHtml||''
+  };
+  wrap.innerHTML=`<div class="cu-ed">
+    <div class="cu-ed-top">
+      <div class="ttl">${e?'Editar entrada':'Nueva entrada'}</div>
+      <div class="cu-ed-actions">
+        <button class="cu-ed-cancel" onclick="renderCuaderno()">Cancelar</button>
+        <button class="cu-ed-save" onclick="cuSaveEssay()">Guardar</button>
+      </div>
+    </div>
+
+    <div class="cu-fld-row">
+      <div class="cu-fld" style="flex:0 0 220px;">
+        <label>Tipo / Kicker</label>
+        <input id="cu-f-kicker" list="cu-kickers" value="${cuEsc(v.kicker)}" placeholder="Ensayo · Re-visión">
+        <datalist id="cu-kickers"><option value="Ensayo"></option><option value="Ensayo · Re-visión"></option><option value="Reseña"></option><option value="Nota de diario"></option><option value="Crónica"></option></datalist>
+      </div>
+      <div class="cu-fld">
+        <label>Fecha</label>
+        <input id="cu-f-date" type="date" value="${cuEsc(v.date)}">
+      </div>
+    </div>
+
+    <div class="cu-fld"><label>Título</label><input id="cu-f-title" class="big" value="${cuEsc(v.title)}" placeholder="El título de tu entrada"></div>
+    <div class="cu-fld"><label>Subtítulo</label><input id="cu-f-sub" class="sub" value="${cuEsc(v.subtitle)}" placeholder="Una línea que resuma el ánimo del texto (opcional)"></div>
+    <div class="cu-fld"><label>Etiquetas</label><input id="cu-f-tags" value="${cuEsc(v.tags)}" placeholder="Cine de autor, URSS, Tiempo"><div class="cu-hint">Separá las etiquetas con comas.</div></div>
+
+    <div class="cu-fld-row">
+      <div class="cu-fld" style="flex:2;"><label>Foto de apertura · URL</label><input id="cu-f-hero" value="${cuEsc(v.heroSrc)}" placeholder="https://…  (subir desde el equipo llega en la próxima fase)"></div>
+      <div class="cu-fld" style="flex:2;"><label>Pie de la foto</label><input id="cu-f-herocap" value="${cuEsc(v.heroCap)}" placeholder="Fotograma de… (opcional)"></div>
+    </div>
+
+    <div class="cu-fld" style="margin-top:8px;">
+      <label>Cuerpo</label>
+      <div class="cu-toolbar">
+        <button type="button" class="cu-tb" onmousedown="event.preventDefault()" onclick="cuExec('bold')"><b>B</b></button>
+        <button type="button" class="cu-tb" onmousedown="event.preventDefault()" onclick="cuExec('italic')"><i>i</i></button>
+        <div class="cu-tb-sep"></div>
+        <button type="button" class="cu-tb" onmousedown="event.preventDefault()" onclick="cuFormat('&lt;h3&gt;')">Título</button>
+        <button type="button" class="cu-tb" onmousedown="event.preventDefault()" onclick="cuFormat('&lt;p&gt;')">Párrafo</button>
+        <div class="cu-tb-sep"></div>
+        <button type="button" class="cu-tb" onmousedown="event.preventDefault()" onclick="cuQuote()">❝ Cita</button>
+        <button type="button" class="cu-tb accent" onmousedown="event.preventDefault()" onclick="cuPull()">“ ” Cita destacada</button>
+      </div>
+      <div class="cu-prose cu-editable" id="cu-editable" contenteditable="true" data-ph="Escribí aquí tu reseña o ensayo…">${v.body}</div>
+      <div class="cu-hint">Insertar fotos dentro del texto y enlazar películas (chips) llega en la próxima fase.</div>
+    </div>
+  </div>`;
+  // foco al cuerpo si está vacío, si no al título
+  setTimeout(()=>{ const t=document.getElementById(v.title?'cu-editable':'cu-f-title'); if(t) t.focus(); }, 40);
+}
+
+function cuExec(cmd){ document.execCommand(cmd,false,null); document.getElementById('cu-editable')?.focus(); }
+function cuFormat(tag){ document.execCommand('formatBlock',false,tag.replace('&lt;','<').replace('&gt;','>')); document.getElementById('cu-editable')?.focus(); }
+function cuQuote(){
+  const sel=window.getSelection(); const t=(sel&&sel.toString())?sel.toString():'Cita textual…';
+  document.execCommand('insertHTML',false,`<blockquote><p>${cuEsc(t)}</p><cite>Autor — Fuente</cite></blockquote><p><br></p>`);
+  document.getElementById('cu-editable')?.focus();
+}
+function cuPull(){
+  const sel=window.getSelection(); const t=(sel&&sel.toString())?sel.toString():'La frase que querés destacar';
+  document.execCommand('insertHTML',false,`<div class="cu-pull"><div class="rule"></div><p>${cuEsc(t)}</p><div class="rule"></div></div><p><br></p>`);
+  document.getElementById('cu-editable')?.focus();
+}
+
+function cuSaveEssay(){
+  const title=(document.getElementById('cu-f-title').value||'').trim();
+  const bodyEl=document.getElementById('cu-editable');
+  const body=(bodyEl?bodyEl.innerHTML:'').trim();
+  if(!title){ if(typeof showToast==='function') showToast('Ponele un título a la entrada'); document.getElementById('cu-f-title')?.focus(); return; }
+  if(!body || body==='<br>' ){ if(typeof showToast==='function') showToast('El cuerpo está vacío'); bodyEl?.focus(); return; }
+  const tags=(document.getElementById('cu-f-tags').value||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const heroSrc=(document.getElementById('cu-f-hero').value||'').trim();
+  const heroCap=(document.getElementById('cu-f-herocap').value||'').trim();
+  const list=ecEssays();
+  let e = cuadernoEditId ? list.find(x=>String(x.id)===String(cuadernoEditId)) : null;
+  const now=new Date().toISOString();
+  if(!e){
+    e={ id:'es'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), createdAt:now, refs:[] };
+    list.unshift(e);
+  }
+  e.kicker=(document.getElementById('cu-f-kicker').value||'').trim()||'Entrada';
+  e.title=title;
+  e.subtitle=(document.getElementById('cu-f-sub').value||'').trim();
+  e.date=(document.getElementById('cu-f-date').value||'').trim()||cuTodayISO();
+  e.tags=tags;
+  e.hero = heroSrc ? {src:heroSrc, caption:heroCap} : null;
+  e.bodyHtml=body;
+  e.author=e.author||'Andrés';
+  e.updatedAt=now;
+  if(!Array.isArray(e.refs)) e.refs=[];
+  ecEssaysSave(list);
+  if(typeof showToast==='function') showToast(cuadernoEditId?'Entrada actualizada':'Entrada guardada');
+  openEssay(e.id);
+}
 
 </script>
 </body>
