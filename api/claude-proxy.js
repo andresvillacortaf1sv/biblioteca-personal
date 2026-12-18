@@ -22,8 +22,13 @@ export default async function handler(req, res) {
         'Authorization': `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
-        max_tokens: body.max_tokens || 1200,
+        // Groq dio de baja llama-3.3-70b-versatile (shutdown 16/08/2026).
+        // Reemplazo recomendado por Groq: openai/gpt-oss-120b (modelo de razonamiento).
+        model: 'openai/gpt-oss-120b',
+        // gpt-oss usa max_completion_tokens; damos margen porque los tokens de
+        // razonamiento cuentan y no queremos que el JSON salga truncado.
+        max_completion_tokens: Math.max(body.max_tokens || 1200, 2048),
+        reasoning_effort: 'low',
         temperature: 0.7,
         messages: [{ role: 'user', content: prompt }],
       }),
