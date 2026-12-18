@@ -872,15 +872,19 @@ header{position:sticky;top:0;z-index:100;background:rgba(11,11,14,.97);backdrop-
 .fmg-ditem.on .fmg-dbar-fill{background:var(--gold2);}
 .fmg-detail{padding:30px 32px 44px;min-width:0;}
 .fmg-empty{color:var(--text3);font-size:13px;padding:40px 4px;}
-.fmg-det-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:8px;flex-wrap:wrap;}
+.fmg-det-head{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:8px;flex-wrap:wrap;}
+.fmg-det-headL{display:flex;align-items:center;gap:20px;min-width:0;}
+.fmg-det-ph{width:94px;height:94px;box-shadow:0 2px 14px rgba(0,0,0,.25);}
+.fmg-det-ph .t100-ph-ini{font-size:34px;}
+@media(max-width:720px){ .fmg-det-ph{width:68px;height:68px;} .fmg-det-ph .t100-ph-ini{font-size:24px;} }
 .fmg-det-name{font-family:'Fraunces',serif;margin:0;font-size:clamp(30px,4vw,44px);font-weight:400;line-height:1;}
 .fmg-det-meta{color:var(--text2);margin-top:11px;letter-spacing:.09em;}
 .fmg-det-scorebox{text-align:right;}
 .fmg-det-score{font-family:'Fraunces',serif;font-size:42px;font-weight:300;color:var(--gold2);line-height:1;}
 .fmg-det-score small{color:var(--text3);font-size:22px;}
 .fmg-det-scorelbl{color:var(--text3);margin-top:6px;}
-.fmg-compbar{height:10px;background:var(--bg3);margin:20px 0 8px;}
-.fmg-compbar-fill{height:10px;background:var(--gold2);}
+.fmg-compbar{height:10px;background:var(--bg3);margin:20px 0 8px;border-radius:6px;overflow:hidden;}
+.fmg-compbar-fill{height:10px;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:6px;transition:width .45s cubic-bezier(.4,0,.2,1);}
 .fmg-comprow{display:flex;justify-content:space-between;margin-bottom:28px;gap:8px;}
 .fmg-comprow .pct{color:var(--gold2);}
 .fmg-comprow .left{color:var(--text3);}
@@ -4908,9 +4912,12 @@ async function renderFilmogDetailInto(name, container, role){
 
   container.innerHTML = `
     <div class="fmg-det-head">
-      <div>
-        <h2 class="fmg-det-name">${esc(data.person.name)}</h2>
-        <div class="fmg-det-meta fmg-lbl">${esc(metaBits)}</div>
+      <div class="fmg-det-headL">
+        ${dirPhotoImg(data.person.name,'fmg-det-ph')}
+        <div>
+          <h2 class="fmg-det-name">${esc(data.person.name)}</h2>
+          <div class="fmg-det-meta fmg-lbl">${esc(metaBits)}</div>
+        </div>
       </div>
       <div class="fmg-det-scorebox">
         <div class="fmg-det-score">${seen.length}<small>/${total}</small></div>
@@ -4922,6 +4929,8 @@ async function renderFilmogDetailInto(name, container, role){
     ${seen.length?`<div class="fmg-seclabel seen fmg-lbl">● Ya vistas · ${seen.length}</div><div class="fmg-grid">${seenCards}</div>`:''}
     ${highlights.length?`<div class="fmg-seclabel miss fmg-lbl">○ Pendientes · ${highlights.length} destacada${highlights.length!==1?'s':''}${faltan>highlights.length?` de ${faltan}`:''}</div><div class="fmg-grid">${missCards}</div>`:''}
   `;
+  // Cargar la foto del director/persona (reusa infraestructura del Top 100)
+  autoLoadDirPhotos([{name:data.person.name}]);
 }
 
 function openDirFromList(name) {
