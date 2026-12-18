@@ -55,7 +55,7 @@ El artículo más importante lleva "featured":true. Solo uno puede ser featured.
     const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-      body: JSON.stringify({ model: 'llama-3.3-70b-versatile', max_tokens: 3000, temperature: 0.2, messages: [{ role: 'user', content: prompt }] }),
+      body: JSON.stringify({ model: 'openai/gpt-oss-120b', max_completion_tokens: 4096, reasoning_effort: 'low', temperature: 0.2, messages: [{ role: 'user', content: prompt }] }),
     });
 
     const groqData = await groqRes.json();
