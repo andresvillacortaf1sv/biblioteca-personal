@@ -2447,6 +2447,36 @@ html,body{max-width:100%;}
 .cu-editable:empty:before{content:attr(data-ph);color:var(--cu-paper3);font-style:italic;}
 .cu-editable:focus{outline:none;}
 .cu-editable p{margin:0 0 1.2em;}
+.cu-editable .cu-film{ -webkit-user-modify:read-only; }
+.cu-upbtn{flex-shrink:0;background:var(--cu-ink3);border:1px solid var(--cu-line);color:var(--cu-paper2);border-radius:9px;padding:0 15px;font-family:var(--cu-serif);font-size:14px;cursor:pointer;transition:.15s;}
+.cu-upbtn:hover{border-color:var(--cu-gold);color:var(--cu-gold-soft);}
+/* panel de inserción (película / foto) */
+.cu-insert{border:1px solid var(--cu-gold);border-radius:12px;background:var(--cu-ink2);margin:0 0 14px;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.4);}
+.cu-insert .ih{display:flex;align-items:center;justify-content:space-between;font-family:ui-sans-serif,system-ui,sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cu-paper3);padding:11px 14px;border-bottom:1px solid var(--cu-line);}
+.cu-insert .ih .x{cursor:pointer;color:var(--cu-paper3);font-size:15px;border:none;background:none;}
+.cu-insert .ih .x:hover{color:var(--cu-paper);}
+.cu-insert .srow{display:flex;gap:8px;align-items:center;padding:11px 14px;}
+.cu-insert .srow input{flex:1;background:var(--cu-ink);border:1px solid var(--cu-line);border-radius:8px;color:var(--cu-paper);font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;padding:9px 12px;outline:none;}
+.cu-insert .srow input:focus{border-color:var(--cu-gold);}
+.cu-insert .srow .tog{display:flex;border:1px solid var(--cu-line);border-radius:8px;overflow:hidden;flex-shrink:0;}
+.cu-insert .srow .tog button{background:var(--cu-ink);border:none;color:var(--cu-paper3);font-size:12px;padding:8px 12px;cursor:pointer;font-family:ui-sans-serif,system-ui,sans-serif;}
+.cu-insert .srow .tog button.on{background:var(--cu-gold);color:#201a0e;font-weight:600;}
+.cu-results{max-height:280px;overflow-y:auto;}
+.cu-res{display:flex;gap:11px;align-items:center;padding:9px 14px;cursor:pointer;border-top:1px solid var(--cu-line);}
+.cu-res:hover{background:var(--cu-ink3);}
+.cu-res .mini{width:36px;height:52px;border-radius:3px;flex-shrink:0;background-size:cover;background-position:center;background-color:var(--cu-ink3);border:1px solid var(--cu-line);}
+.cu-res .t{font-family:var(--cu-serif);font-size:15px;color:var(--cu-paper);line-height:1.2;}
+.cu-res .m{font-family:ui-sans-serif,system-ui,sans-serif;font-size:11.5px;color:var(--cu-paper3);margin-top:3px;}
+.cu-res .src{margin-left:auto;font-family:ui-sans-serif,system-ui,sans-serif;font-size:9px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--cu-line);border-radius:999px;padding:2px 7px;color:var(--cu-paper2);flex-shrink:0;}
+.cu-res .src.lib{color:var(--cu-gold);border-color:rgba(201,162,78,.4);}
+.cu-insert .note{padding:12px 14px;color:var(--cu-paper3);font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;}
+.cu-insert .pbody{padding:14px;display:flex;flex-direction:column;gap:11px;}
+.cu-insert .pbody .row{display:flex;gap:8px;}
+.cu-insert .pbody input[type=text]{flex:1;background:var(--cu-ink);border:1px solid var(--cu-line);border-radius:8px;color:var(--cu-paper);font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;padding:9px 12px;outline:none;}
+.cu-insert .pbody .or{text-align:center;color:var(--cu-paper3);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-family:ui-sans-serif,system-ui,sans-serif;}
+.cu-insert .pbody button.ins{background:var(--cu-gold);color:#201a0e;border:none;border-radius:8px;padding:9px 16px;font-family:var(--cu-serif);font-size:14px;font-weight:600;cursor:pointer;flex-shrink:0;}
+.cu-insert .pbody button.up{background:var(--cu-ink3);border:1px solid var(--cu-line);color:var(--cu-paper2);border-radius:8px;padding:9px 16px;font-family:var(--cu-serif);font-size:14px;cursor:pointer;flex:1;}
+.cu-insert .pbody button.up:hover{border-color:var(--cu-gold);color:var(--cu-gold-soft);}
 </style>
 
 </head>
@@ -10324,6 +10354,8 @@ function cuadernoDelete(id){
 }
 // ── Editor visual (Fase 2) ───────────────────────────────────────────────
 let cuadernoEditId=null;
+let cuRefs={};          // registro refId -> metadata (Fase 3)
+let cuSavedRange=null;  // caret guardado dentro del cuerpo
 function cuadernoNew(){ openEssayEditor(null); }
 function cuadernoEdit(id){ openEssayEditor(id); }
 
@@ -10333,6 +10365,7 @@ function openEssayEditor(id){
   const wrap=document.getElementById('cuaderno-wrap'); if(!wrap) return;
   const e = id ? ecEssays().find(x=>String(x.id)===String(id)) : null;
   cuadernoEditId = e ? e.id : null;
+  cuRefs={}; (e?.refs||[]).forEach(r=>{ if(r && r.id!=null) cuRefs[String(r.id)]=r; });
   const v = {
     kicker: e?.kicker||'Ensayo',
     title: e?.title||'',
@@ -10369,7 +10402,13 @@ function openEssayEditor(id){
     <div class="cu-fld"><label>Etiquetas</label><input id="cu-f-tags" value="${cuEsc(v.tags)}" placeholder="Cine de autor, URSS, Tiempo"><div class="cu-hint">Separá las etiquetas con comas.</div></div>
 
     <div class="cu-fld-row">
-      <div class="cu-fld" style="flex:2;"><label>Foto de apertura · URL</label><input id="cu-f-hero" value="${cuEsc(v.heroSrc)}" placeholder="https://…  (subir desde el equipo llega en la próxima fase)"></div>
+      <div class="cu-fld" style="flex:2;"><label>Foto de apertura</label>
+        <div style="display:flex;gap:8px;">
+          <input id="cu-f-hero" value="${cuEsc(v.heroSrc)}" placeholder="Pegá una URL o subí un archivo →" style="flex:1;">
+          <button type="button" class="cu-upbtn" id="cu-hero-upbtn" onclick="document.getElementById('cu-hero-file').click()">Subir</button>
+          <input type="file" id="cu-hero-file" accept="image/*" style="display:none" onchange="cuHeroUpload(this)">
+        </div>
+      </div>
       <div class="cu-fld" style="flex:2;"><label>Pie de la foto</label><input id="cu-f-herocap" value="${cuEsc(v.heroCap)}" placeholder="Fotograma de… (opcional)"></div>
     </div>
 
@@ -10384,9 +10423,13 @@ function openEssayEditor(id){
         <div class="cu-tb-sep"></div>
         <button type="button" class="cu-tb" onmousedown="event.preventDefault()" onclick="cuQuote()">❝ Cita</button>
         <button type="button" class="cu-tb accent" onmousedown="event.preventDefault()" onclick="cuPull()">“ ” Cita destacada</button>
+        <div class="cu-tb-sep"></div>
+        <button type="button" class="cu-tb" onmousedown="event.preventDefault()" onclick="cuOpenPhoto()"><span class="ic">🖼</span> Foto</button>
+        <button type="button" class="cu-tb accent" onmousedown="event.preventDefault()" onclick="cuOpenFilm()"><span class="ic">🎞</span> Película</button>
       </div>
+      <div class="cu-insert" id="cu-insert" style="display:none"></div>
       <div class="cu-prose cu-editable" id="cu-editable" contenteditable="true" data-ph="Escribí aquí tu reseña o ensayo…">${v.body}</div>
-      <div class="cu-hint">Insertar fotos dentro del texto y enlazar películas (chips) llega en la próxima fase.</div>
+      <div class="cu-hint">Seleccioná texto y usá los botones para dar formato. Con 🎞 enlazás películas (de tu biblioteca o TMDB) y con 🖼 insertás fotos.</div>
     </div>
   </div>`;
   // foco al cuerpo si está vacío, si no al título
@@ -10431,10 +10474,170 @@ function cuSaveEssay(){
   e.bodyHtml=body;
   e.author=e.author||'Andrés';
   e.updatedAt=now;
-  if(!Array.isArray(e.refs)) e.refs=[];
+  // Reconstruir referencias a partir de los chips que quedaron en el texto
+  const ids=[]; if(bodyEl) bodyEl.querySelectorAll('.cu-film[data-ref]').forEach(a=>{ const id=a.getAttribute('data-ref'); if(id&&ids.indexOf(id)<0) ids.push(id); });
+  e.refs = ids.map(id=>cuRefs[String(id)]).filter(Boolean);
   ecEssaysSave(list);
   if(typeof showToast==='function') showToast(cuadernoEditId?'Entrada actualizada':'Entrada guardada');
   openEssay(e.id);
+}
+
+// ── Fase 3: selección guardada, referencias y fotos ───────────────────────
+function cuEditableRange(){
+  const el=document.getElementById('cu-editable'); const s=window.getSelection();
+  if(el && s && s.rangeCount){ const r=s.getRangeAt(0); if(el.contains(r.commonAncestorContainer)) return r.cloneRange(); }
+  return null;
+}
+function cuRememberCaret(){ cuSavedRange=cuEditableRange(); }
+function cuInsertAtSaved(html){
+  const el=document.getElementById('cu-editable'); if(!el) return; el.focus();
+  const s=window.getSelection(); s.removeAllRanges();
+  if(cuSavedRange){ s.addRange(cuSavedRange); } else { const r=document.createRange(); r.selectNodeContents(el); r.collapse(false); s.addRange(r); }
+  document.execCommand('insertHTML',false,html);
+  cuSavedRange=cuEditableRange();
+}
+function cuClosePanel(){ const p=document.getElementById('cu-insert'); if(p){ p.style.display='none'; p.innerHTML=''; } }
+
+/* --- Insertar referencia a película --- */
+function cuOpenFilm(){
+  cuRememberCaret();
+  const p=document.getElementById('cu-insert'); if(!p) return;
+  p.style.display='block';
+  p.innerHTML=`<div class="ih"><span>🎞 Enlazar película</span><button class="x" onmousedown="event.preventDefault()" onclick="cuClosePanel()">✕</button></div>
+    <div class="srow"><input id="cu-film-q" type="text" placeholder="Buscar título…" oninput="cuFilmSearch(this.value)"></div>
+    <div class="cu-results" id="cu-film-results"><div class="note">Escribí para buscar en tu biblioteca y en TMDB.</div></div>`;
+  setTimeout(()=>document.getElementById('cu-film-q')?.focus(),30);
+}
+let cuFilmTimer=null;
+function cuFilmSearch(q){
+  clearTimeout(cuFilmTimer);
+  q=(q||'').trim();
+  const box=document.getElementById('cu-film-results'); if(!box) return;
+  if(q.length<2){ box.innerHTML='<div class="note">Escribí al menos 2 letras…</div>'; return; }
+  // 1) Biblioteca (instantáneo)
+  const ql=q.toLowerCase();
+  const lib=(typeof FILMS!=='undefined'?FILMS:[]).filter(f=>((f.title||'')+' '+(f.director||'')).toLowerCase().includes(ql)).slice(0,6);
+  const libHtml=lib.map(f=>{
+    const ref={id:'lib'+f.id, title:f.title, year:f.year, director:f.director, poster:f.poster||'', inLib:true, filmId:f.id};
+    return cuResRow(ref,'En tu biblioteca',true);
+  }).join('');
+  box.innerHTML=(libHtml||'')+'<div class="note" id="cu-tmdb-note">Buscando en TMDB…</div>';
+  // 2) TMDB (con debounce)
+  cuFilmTimer=setTimeout(async()=>{
+    try{
+      const data=await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(q)}&language=es`).then(r=>r.json());
+      const haveTmdb={}; lib.forEach(f=>{ if(f.tmdbId) haveTmdb[f.tmdbId]=1; });
+      const res=(data.results||[]).filter(m=>!haveTmdb[m.id]).slice(0,8);
+      const tHtml=res.map(m=>{
+        const yr=m.release_date?m.release_date.slice(0,4):'';
+        const ref={id:'tmdb'+m.id, title:m.title||m.original_title||'', year:yr?parseInt(yr):null, director:'', poster:m.poster_path||'', inLib:false, tmdbId:m.id};
+        return cuResRow(ref,'TMDB',false);
+      }).join('');
+      const note=document.getElementById('cu-tmdb-note'); if(note) note.remove();
+      if(tHtml) box.insertAdjacentHTML('beforeend', tHtml);
+      else if(!libHtml) box.innerHTML='<div class="note">Sin resultados.</div>';
+    }catch(e){ const note=document.getElementById('cu-tmdb-note'); if(note) note.textContent='No se pudo consultar TMDB (¿sin conexión?).'; }
+  },320);
+}
+function cuResRow(ref,label,lib){
+  const mini=ref.poster?`style="background-image:url('${cuEsc(cuPoster(ref.poster))}');"`:'';
+  const meta=[ref.year,ref.director].filter(Boolean).map(cuEsc).join(' · ');
+  const payload=encodeURIComponent(JSON.stringify(ref));
+  return `<div class="cu-res" onmousedown="event.preventDefault()" onclick="cuPickFilm('${payload}')"><div class="mini" ${mini}></div><div><div class="t">${cuEsc(ref.title)}</div>${meta?`<div class="m">${meta}</div>`:''}</div><span class="src ${lib?'lib':''}">${label}</span></div>`;
+}
+async function cuPickFilm(payload){
+  let ref; try{ ref=JSON.parse(decodeURIComponent(payload)); }catch(e){ return; }
+  // Completar director para TMDB (una llamada a créditos)
+  if(!ref.inLib && ref.tmdbId && !ref.director){
+    try{ const cr=await fetch(`https://api.themoviedb.org/3/movie/${ref.tmdbId}/credits?api_key=${TMDB_KEY}&language=es`).then(r=>r.json());
+      const dir=(cr.crew||[]).find(c=>c.job==='Director'); if(dir) ref.director=dir.name; }catch(e){}
+  }
+  cuRefs[String(ref.id)]=ref;
+  const chip=`<a class="cu-film" data-ref="${cuEsc(ref.id)}" contenteditable="false">${cuEsc(ref.title)}</a>&nbsp;`;
+  cuInsertAtSaved(chip);
+  cuClosePanel();
+}
+
+/* --- Insertar foto en el cuerpo --- */
+function cuOpenPhoto(){
+  cuRememberCaret();
+  const p=document.getElementById('cu-insert'); if(!p) return;
+  p.style.display='block';
+  p.innerHTML=`<div class="ih"><span>🖼 Insertar foto</span><button class="x" onmousedown="event.preventDefault()" onclick="cuClosePanel()">✕</button></div>
+    <div class="pbody">
+      <div class="row"><button type="button" class="up" onmousedown="event.preventDefault()" onclick="document.getElementById('cu-photo-file').click()">⬆ Subir desde el equipo</button>
+        <input type="file" id="cu-photo-file" accept="image/*" style="display:none" onchange="cuPhotoUpload(this)"></div>
+      <div class="or">o</div>
+      <div class="row"><input type="text" id="cu-photo-url" placeholder="Pegá la URL de una imagen"><button class="ins" onmousedown="event.preventDefault()" onclick="cuInsertPhotoUrl()">Insertar</button></div>
+      <div class="row"><input type="text" id="cu-photo-cap" placeholder="Pie de foto (opcional)"></div>
+      <div class="note" id="cu-photo-status" style="padding:0;"></div>
+    </div>`;
+  setTimeout(()=>document.getElementById('cu-photo-url')?.focus(),30);
+}
+function cuDoInsertPhoto(url,cap){
+  if(!url) return;
+  const fig=`<figure contenteditable="false"><img src="${cuEsc(url)}" alt=""/>${cap?`<figcaption>${cuEsc(cap)}</figcaption>`:''}</figure><p><br></p>`;
+  cuInsertAtSaved(fig);
+  cuClosePanel();
+}
+function cuInsertPhotoUrl(){
+  const url=(document.getElementById('cu-photo-url')?.value||'').trim();
+  const cap=(document.getElementById('cu-photo-cap')?.value||'').trim();
+  if(!url){ document.getElementById('cu-photo-status').textContent='Pegá una URL primero.'; return; }
+  cuDoInsertPhoto(url,cap);
+}
+async function cuPhotoUpload(input){
+  const file=input.files&&input.files[0]; if(!file) return;
+  const cap=(document.getElementById('cu-photo-cap')?.value||'').trim();
+  const st=document.getElementById('cu-photo-status'); if(st) st.textContent='Subiendo imagen…';
+  try{ const url=await cuUploadImage(file); cuDoInsertPhoto(url,cap); }
+  catch(e){ if(st) st.textContent='No se pudo subir: '+(e.message||'error'); }
+}
+
+/* --- Foto de apertura (hero) --- */
+async function cuHeroUpload(input){
+  const file=input.files&&input.files[0]; if(!file) return;
+  const btn=document.getElementById('cu-hero-upbtn'); if(btn) btn.textContent='…';
+  try{ const url=await cuUploadImage(file); const f=document.getElementById('cu-f-hero'); if(f) f.value=url; }
+  catch(e){ if(typeof showToast==='function') showToast('No se pudo subir la imagen'); }
+  if(btn) btn.textContent='Subir'; input.value='';
+}
+
+/* --- Compresión + subida a Supabase Storage (con respaldo a base64) --- */
+function cuCompress(file, maxW){
+  maxW=maxW||1500;
+  return new Promise(resolve=>{
+    const img=new Image(); const url=URL.createObjectURL(file);
+    img.onload=()=>{
+      let w=img.naturalWidth, h=img.naturalHeight;
+      if(w>maxW){ h=Math.round(h*maxW/w); w=maxW; }
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h); URL.revokeObjectURL(url);
+      const dataUrl=c.toDataURL('image/jpeg',0.82);
+      c.toBlob(b=>resolve({blob:b||null, dataUrl}), 'image/jpeg', 0.82);
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); resolve(null); };
+    img.src=url;
+  });
+}
+async function cuUploadImage(file){
+  const comp=await cuCompress(file);
+  if(!comp) throw new Error('imagen inválida');
+  // Intentar Supabase Storage (bucket "cuaderno")
+  try{
+    const sb=(typeof ecClient==='function')?ecClient():null;
+    if(sb && sb.storage && comp.blob){
+      const path='entradas/'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7)+'.jpg';
+      const up=await sb.storage.from('cuaderno').upload(path, comp.blob, {contentType:'image/jpeg', upsert:false});
+      if(!up.error){
+        const pub=sb.storage.from('cuaderno').getPublicUrl(path);
+        const u=pub && pub.data && pub.data.publicUrl;
+        if(u) return u;
+      }
+    }
+  }catch(e){ /* cae a base64 */ }
+  // Respaldo: incrustar como data URL comprimida
+  return comp.dataUrl;
 }
 
 </script>
